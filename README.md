@@ -99,3 +99,7 @@ git push origin "refs/tags/$tag"
 ```
 
 GitHub Actions сверит тег с версией в отмеченном коммите. После успешных проверок и сборки на обеих платформах в GitHub Releases появится релиз с файлами `pravscheduler-windows-amd64.exe` и `pravscheduler-linux-amd64`.
+
+## Лицензия
+
+Проект распространяется под лицензией [Apache License 2.0](LICENSE).
