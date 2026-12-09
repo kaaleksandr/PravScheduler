@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/kaaleksandr/Scheduler/internal/calendar"
+	"github.com/kaaleksandr/PravScheduler/internal/calendar"
 )
 
 // WriteMonth creates or replaces both documents for one complete month.

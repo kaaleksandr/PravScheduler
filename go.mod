@@ -1,4 +1,4 @@
-module github.com/kaaleksandr/Scheduler
+module github.com/kaaleksandr/PravScheduler
 
 go 1.26.0
 

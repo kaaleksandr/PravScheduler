@@ -55,14 +55,14 @@ func TestFormToGenerator(t *testing.T) {
 	request := func(method, address, token string, values url.Values) *httptest.ResponseRecorder {
 		t.Helper()
 		r := httptest.NewRequest(method, address, strings.NewReader(values.Encode()))
-		r.Header.Set("X-Scheduler-Token", token)
+		r.Header.Set("X-PravScheduler-Token", token)
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, r)
 		return w
 	}
 	page := request("GET", local+"/", "", nil)
-	token := regexp.MustCompile(`name="scheduler-token" content="([a-f0-9]+)"`).FindStringSubmatch(page.Body.String())
+	token := regexp.MustCompile(`name="pravscheduler-token" content="([a-f0-9]+)"`).FindStringSubmatch(page.Body.String())
 	if len(token) != 2 || !strings.Contains(page.Body.String(), `name="month" value="10"`) {
 		t.Fatal("form is missing its token or numeric month values")
 	}

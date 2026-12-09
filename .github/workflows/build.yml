@@ -15,10 +15,10 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            binary: scheduler-linux-amd64
+            binary: pravscheduler-linux-amd64
             platform: linux-amd64
           - os: windows-latest
-            binary: scheduler-windows-amd64.exe
+            binary: pravscheduler-windows-amd64.exe
             platform: windows-amd64
     runs-on: ${{ matrix.os }}
     env:
@@ -44,7 +44,7 @@ jobs:
       - run: go build -trimpath -o dist/${{ matrix.binary }} .
       - uses: actions/upload-artifact@v4
         with:
-          name: scheduler-${{ matrix.platform }}
+          name: pravscheduler-${{ matrix.platform }}
           path: dist/${{ matrix.binary }}
           if-no-files-found: error
 
@@ -57,7 +57,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: scheduler-*
+          pattern: pravscheduler-*
           path: dist
           merge-multiple: true
       - name: Publish GitHub release
@@ -66,5 +66,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            dist/scheduler-linux-amd64 dist/scheduler-windows-amd64.exe \
+            dist/pravscheduler-linux-amd64 dist/pravscheduler-windows-amd64.exe \
             --verify-tag --generate-notes

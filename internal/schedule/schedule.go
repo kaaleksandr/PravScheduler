@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kaaleksandr/Scheduler/internal/calendar"
+	"github.com/kaaleksandr/PravScheduler/internal/calendar"
 )
 
 var months = [...]string{

@@ -17,15 +17,15 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/kaaleksandr/Scheduler/internal/app"
-	"github.com/kaaleksandr/Scheduler/internal/webui"
+	"github.com/kaaleksandr/PravScheduler/internal/app"
+	"github.com/kaaleksandr/PravScheduler/internal/webui"
 )
 
-const usage = `Составитель расписания богослужений
+const usage = `PravScheduler — составитель расписания богослужений
 
-  scheduler                                    Открыть локальную форму в браузере
-  scheduler serve [-port 8080] [-no-browser]   Запустить локальную форму
-  scheduler generate -year 2024 -months 2,3 -out ./расписания
+  pravscheduler                                    Открыть локальную форму в браузере
+  pravscheduler serve [-port 8080] [-no-browser]   Запустить локальную форму
+  pravscheduler generate -year 2024 -months 2,3 -out ./расписания
 
 Для параметров команды используйте -h.
 `

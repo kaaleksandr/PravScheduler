@@ -5,7 +5,7 @@ const form = byId("schedule");
 const directory = byId("dir");
 const statusMessage = byId("status");
 const progress = byId("progress");
-const auth = { "X-Scheduler-Token": document.querySelector('meta[name="scheduler-token"]').content };
+const auth = { "X-PravScheduler-Token": document.querySelector('meta[name="pravscheduler-token"]').content };
 
 function showStatus(message, failed = false) {
   statusMessage.textContent = message;

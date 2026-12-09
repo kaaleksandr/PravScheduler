@@ -331,5 +331,5 @@ ASALocalRun/
 
 # Go builds
 /dist/
-/Scheduler
-/Scheduler.exe
+/PravScheduler
+/PravScheduler.exe

@@ -71,7 +71,7 @@ func New(defaultDir string, generate GenerateFunc) (http.Handler, error) {
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Cache-Control", "no-store")
-		if strings.HasPrefix(r.URL.Path, "/api/") && r.Header.Get("X-Scheduler-Token") != s.token {
+		if strings.HasPrefix(r.URL.Path, "/api/") && r.Header.Get("X-PravScheduler-Token") != s.token {
 			http.Error(w, "Обновите страницу приложения.", http.StatusForbidden)
 			return
 		}

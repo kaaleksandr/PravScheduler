@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kaaleksandr/Scheduler/internal/calendar"
-	"github.com/kaaleksandr/Scheduler/internal/schedule"
+	"github.com/kaaleksandr/PravScheduler/internal/calendar"
+	"github.com/kaaleksandr/PravScheduler/internal/schedule"
 )
 
 type Generator struct {

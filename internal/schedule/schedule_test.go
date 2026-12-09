@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kaaleksandr/Scheduler/internal/calendar"
+	"github.com/kaaleksandr/PravScheduler/internal/calendar"
 )
 
 func leapFebruary() []calendar.Day {

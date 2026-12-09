@@ -7,24 +7,25 @@ import (
 	"path/filepath"
 )
 
+const configAppName = "PravScheduler"
+
 type settings struct {
 	OutputDir string `json:"output_dir"`
 }
 
-func settingsPath() (string, error) {
-	dir, err := os.UserConfigDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(dir, "Scheduler", "settings.json"), nil
+func settingsPath(configDir, appName string) string {
+	return filepath.Join(configDir, appName, "settings.json")
 }
 
 func loadOutputDir() (string, error) {
-	path, err := settingsPath()
+	configDir, err := os.UserConfigDir()
 	if err != nil {
 		return "", err
 	}
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(settingsPath(configDir, configAppName))
+	if errors.Is(err, os.ErrNotExist) {
+		data, err = os.ReadFile(settingsPath(configDir, "Scheduler"))
+	}
 	if errors.Is(err, os.ErrNotExist) {
 		return "", nil
 	}
@@ -43,10 +44,11 @@ func saveOutputDir(dir string) error {
 	if err != nil {
 		return err
 	}
-	path, err := settingsPath()
+	configDir, err := os.UserConfigDir()
 	if err != nil {
 		return err
 	}
+	path := settingsPath(configDir, configAppName)
 	parent := filepath.Dir(path)
 	if err := os.MkdirAll(parent, 0700); err != nil {
 		return err

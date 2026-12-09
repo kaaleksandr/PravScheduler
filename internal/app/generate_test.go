@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kaaleksandr/Scheduler/internal/calendar"
+	"github.com/kaaleksandr/PravScheduler/internal/calendar"
 )
 
 func TestGenerateAcrossLeapDayAndFailingMonth(t *testing.T) {

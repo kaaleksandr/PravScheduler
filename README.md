@@ -1,14 +1,14 @@
-﻿# Scheduler
+﻿# PravScheduler
 
 Составитель расписания богослужений для Windows и Linux. За каждый выбранный месяц программа загружает православный календарь и сохраняет два редактируемых документа, например `2024-Февраль.docx` и `2024-Февраль.xlsx`. Для запуска готовой сборки достаточно исполняемого файла и подключения к сайту календаря.
 
 ## Запуск
 
-В Windows запустите `dist\scheduler-windows-amd64.exe`. В Linux на x86-64 выполните из каталога проекта
+В Windows запустите `dist\pravscheduler-windows-amd64.exe`. В Linux на x86-64 выполните из каталога проекта
 
 ```sh
-chmod +x dist/scheduler-linux-amd64
-./dist/scheduler-linux-amd64
+chmod +x dist/pravscheduler-linux-amd64
+./dist/pravscheduler-linux-amd64
 ```
 
 В браузере откроется локальная форма. Выберите год, отметьте один или несколько месяцев, укажите папку и нажмите **Создать расписание**. По умолчанию выбран следующий месяц. После успешной записи программа запомнит папку для следующего запуска. Если браузер не открылся, перейдите по адресу из терминала. Для остановки приложения нажмите Ctrl+C в терминале.
@@ -18,13 +18,13 @@ chmod +x dist/scheduler-linux-amd64
 Пример для Linux, включая запуск на сервере без графического окружения
 
 ```sh
-./dist/scheduler-linux-amd64 generate -year 2024 -months 2,3 -out "./Расписания"
+./dist/pravscheduler-linux-amd64 generate -year 2024 -months 2,3 -out "./Расписания"
 ```
 
 Та же команда в PowerShell
 
 ```powershell
-.\dist\scheduler-windows-amd64.exe generate -year 2024 -months 2,3 -out ".\Расписания"
+.\dist\pravscheduler-windows-amd64.exe generate -year 2024 -months 2,3 -out ".\Расписания"
 ```
 
 Команда `generate` принимает в том числе архивные годы. Для месяца должны быть опубликованы страницы всех его дней. При ошибке программа указывает дату и причину. Ранее завершённые месяцы сохраняются. Повторный запуск заменяет оба документа за соответствующий месяц, включая внесённые в них ручные правки.
@@ -44,7 +44,7 @@ chmod +x dist/scheduler-linux-amd64
 | [internal/app](internal/app/) | Собирает все дни месяца, сообщает о ходе работы и передаёт готовый месяц на запись. Эту логику используют форма и командная строка. |
 | [internal/webui](internal/webui/) | Показывает форму на локальном адресе компьютера и передаёт параметры генератору. |
 
-Путь к выбранной в форме папке хранится в `Scheduler/settings.json` под `%AppData%` в Windows или `$XDG_CONFIG_HOME` (обычно `~/.config`) в Linux. Источник данных — [православный календарь «Православие.Ru»](https://days.pravoslavie.ru/).
+Путь к выбранной в форме папке хранится в `PravScheduler/settings.json` под `%AppData%` в Windows или `$XDG_CONFIG_HOME` (обычно `~/.config`) в Linux. При первом запуске после обновления программа подхватит папку, сохранённую прежней версией. Источник данных — [православный календарь «Православие.Ru»](https://days.pravoslavie.ru/).
 
 ## Сборка из исходников
 
@@ -53,8 +53,8 @@ chmod +x dist/scheduler-linux-amd64
 Обе сборки можно получить на одной машине. В Linux
 
 ```sh
-CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o dist/scheduler-linux-amd64 .
-CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -o dist/scheduler-windows-amd64.exe .
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o dist/pravscheduler-linux-amd64 .
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -o dist/pravscheduler-windows-amd64.exe .
 ```
 
 В PowerShell
@@ -63,9 +63,9 @@ CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -o dist/scheduler-win
 $env:CGO_ENABLED = "0"
 $env:GOARCH = "amd64"
 $env:GOOS = "windows"
-go build -trimpath -o dist/scheduler-windows-amd64.exe .
+go build -trimpath -o dist/pravscheduler-windows-amd64.exe .
 $env:GOOS = "linux"
-go build -trimpath -o dist/scheduler-linux-amd64 .
+go build -trimpath -o dist/pravscheduler-linux-amd64 .
 Remove-Item Env:CGO_ENABLED, Env:GOARCH, Env:GOOS
 ```
 
@@ -81,4 +81,4 @@ git tag $tag
 git push origin "refs/tags/$tag"
 ```
 
-GitHub Actions сверит тег с версией в отмеченном коммите. После успешных проверок и сборки на обеих платформах в GitHub Releases появится релиз с файлами `scheduler-windows-amd64.exe` и `scheduler-linux-amd64`.
+GitHub Actions сверит тег с версией в отмеченном коммите. После успешных проверок и сборки на обеих платформах в GitHub Releases появится релиз с файлами `pravscheduler-windows-amd64.exe` и `pravscheduler-linux-amd64`.
