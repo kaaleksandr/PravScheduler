@@ -38,60 +38,165 @@ const documentSelect = byId("document-select");
 const editButton = byId("edit-document");
 const saveButton = byId("save-document");
 const cancelEdit = byId("cancel-edit");
+const paperRows = byId("paper-rows");
+const paperHeaders = byId("paper-headers");
+const addFirstRow = byId("add-first-row");
+const addFirstColumn = byId("add-first-column");
 const currentDocument = () => generated.get(documentSelect.value);
 let savingDocument;
 
-function renderValue(container, original, doc, row, column) {
+function sameValues(a, b) {
+  return a.length === b.length && a.every((value, i) => value === b[i]);
+}
+
+function updateDraft(doc, columnsChanged = false) {
+  const { headers, columnKinds, rows } = doc.draft;
+  const saved = doc.table;
+  const changed = !sameValues(headers, saved.headers) || !sameValues(columnKinds, saved.columnKinds) ||
+    rows.length !== saved.rows.length || rows.some((row, i) =>
+      row.highlight !== saved.rows[i].highlight || !sameValues(row.cells, saved.rows[i].cells)
+    );
+  if (changed !== doc.changed || doc.error || columnsChanged) {
+    doc.changed = changed;
+    doc.error = "";
+    updateControls(doc);
+  }
+}
+
+function renderValue(container, values, column, doc, label) {
   if (!doc?.draft) {
-    container.textContent = original;
+    container.textContent = values[column];
     return;
   }
   const editor = document.createElement("span");
   editor.className = "cell-editor";
   const field = document.createElement("textarea");
   field.rows = 1;
-  field.value = doc.draft[row][column];
+  field.value = values[column];
   field.readOnly = doc === savingDocument;
-  field.setAttribute("aria-label", doc.table.headers[column] + ", " + doc.table.rows[row].cells[0]);
+  field.setAttribute("aria-label", label);
   // The text sizes the field as it wraps and prints in place of the control.
   const mirror = document.createElement("span");
   mirror.setAttribute("aria-hidden", "true");
   mirror.textContent = field.value;
+  const headingId = "column-name-" + column;
+  if (container.tagName === "TH") mirror.id = headingId;
+  else field.setAttribute("aria-describedby", headingId);
   field.addEventListener("input", () => {
-    doc.draft[row][column] = field.value;
+    values[column] = field.value;
     mirror.textContent = field.value;
-    const changed = doc.draft.some((values, i) => values.some((value, j) => value !== doc.table.rows[i].cells[j]));
-    if (changed !== doc.changed || doc.error) {
-      doc.changed = changed;
-      doc.error = "";
-      updateControls(doc);
-    }
+    updateDraft(doc);
   });
   editor.append(mirror, field);
   container.append(editor);
 }
 
-function renderRows(rows, doc) {
+function editRows(doc, index, action) {
+  const { headers, rows } = doc.draft;
+  if (action === "delete") {
+    rows.splice(index, 1);
+  } else {
+    if (action === "below") index++;
+    rows.splice(index, 0, { cells: headers.map(() => ""), highlight: false });
+  }
+  updateDraft(doc);
+  renderTable(doc);
+  const targetRow = paperRows.rows[Math.min(index, rows.length - 1)];
+  (targetRow?.querySelector("textarea") || addFirstRow).focus();
+}
+
+function editColumns(doc, index, action) {
+  const { headers, columnKinds, rows } = doc.draft;
+  if (action === "delete") {
+    headers.splice(index, 1);
+    columnKinds.splice(index, 1);
+    rows.forEach(row => row.cells.splice(index, 1));
+  } else {
+    if (action === "right") index++;
+    headers.splice(index, 0, "Новый столбец");
+    columnKinds.splice(index, 0, "custom");
+    rows.forEach(row => row.cells.splice(index, 0, ""));
+  }
+  updateDraft(doc, true);
+  renderTable(doc);
+  const header = paperHeaders.cells[Math.min(index, headers.length - 1)]?.querySelector("textarea");
+  (header || addFirstColumn).focus();
+  if (header && action !== "delete") header.select();
+}
+
+function actionSelect(label, description, options, disabled, onSelect) {
+  const select = document.createElement("select");
+  select.setAttribute("aria-label", description);
+  select.title = description;
+  const prompt = new Option(label, "", true, true);
+  prompt.disabled = true;
+  select.append(prompt);
+  for (const [value, text] of options) select.add(new Option(text, value));
+  select.disabled = disabled;
+  select.addEventListener("change", () => onSelect(select.value));
+  return select;
+}
+
+addFirstRow.addEventListener("click", () => editRows(currentDocument(), 0, "above"));
+addFirstColumn.addEventListener("click", () => editColumns(currentDocument(), 0, "left"));
+
+const rowOptions = [["above", "Вставить выше"], ["below", "Вставить ниже"], ["delete", "Удалить строку"]];
+const columnOptions = [["left", "Вставить слева"], ["right", "Вставить справа"], ["delete", "Удалить столбец"]];
+const columnWidths = { date: 5.5, weekday: 6, saints: 10, week: 10, service: 8, custom: 8 };
+
+function renderTable(doc) {
+  const { headers, columnKinds, rows } = doc.draft || doc.table;
+  const editing = Boolean(doc.draft);
+  const locked = doc === savingDocument;
+  const widths = columnKinds.map(kind => columnWidths[kind]);
+  const tableWidth = widths.reduce((total, width) => total + width, 0);
+  const minWidth = editing || headers.length > 5 ? tableWidth : 0;
+  byId("paper").style.setProperty("--table-width", minWidth + "rem");
+  const cols = document.createDocumentFragment();
+  const headings = document.createDocumentFragment();
+  headers.forEach((_, i) => {
+    const col = document.createElement("col");
+    col.style.width = (100 * widths[i] / tableWidth) + "%";
+    cols.append(col);
+    const th = document.createElement("th");
+    th.scope = "col";
+    renderValue(th, headers, i, doc, "Название столбца " + (i + 1));
+    if (editing) {
+      const actions = actionSelect("Столбец", "Действия со столбцом " + (i + 1), columnOptions, locked, action => editColumns(doc, i, action));
+      actions.className = "column-actions";
+      th.append(actions);
+    }
+    headings.append(th);
+  });
+  byId("paper-columns").replaceChildren(cols);
+  paperHeaders.replaceChildren(headings);
   const fragment = document.createDocumentFragment();
-  for (const [i, { cells, highlight }] of rows.entries()) {
+  const visibleRows = headers.length ? rows : [];
+  for (const [i, { cells, highlight }] of visibleRows.entries()) {
     const row = document.createElement("tr");
     row.classList.toggle("highlight", highlight);
-    const dateCell = row.insertCell();
-    dateCell.className = "date-cell";
-    const number = document.createElement("strong");
-    renderValue(number, cells[0], doc, i, 0);
-    const day = document.createElement("small");
-    renderValue(day, cells[1], doc, i, 1);
-    dateCell.append(number, day);
-    for (let column = 2; column < cells.length; column++) {
+    for (let column = 0; column < cells.length; column++) {
       const cell = row.insertCell();
-      renderValue(cell, cells[column], doc, i, column);
+      cell.className = columnKinds[column] + "-cell";
+      renderValue(cell, cells, column, doc, "Столбец " + (column + 1) + ", строка " + (i + 1));
+      if (column === 0 && editing) {
+        const actions = actionSelect("Строка", "Действия со строкой " + (i + 1), rowOptions, locked, action => editRows(doc, i, action));
+        actions.className = "row-actions";
+        cell.append(actions);
+      }
     }
     fragment.append(row);
   }
-  byId("paper-rows").replaceChildren(fragment);
+  paperRows.replaceChildren(fragment);
+  addFirstRow.hidden = !editing || rows.length > 0 || !headers.length;
+  addFirstColumn.hidden = !editing || headers.length > 0;
+  addFirstRow.disabled = addFirstColumn.disabled = locked;
 }
-renderRows(sampleRows.map((cells, i) => ({ cells: [...cells, ""], highlight: i === 3 || i === 6 })));
+renderTable({ table: {
+  headers: ["Дата", "День недели", "Месяцеслов", "Переходящие праздники", "Богослужение"],
+  columnKinds: ["date", "weekday", "saints", "week", "service"],
+  rows: sampleRows.map((cells, i) => ({ cells: [...cells, ""], highlight: i === 3 || i === 6 }))
+} });
 
 function updateControls(updated = currentDocument()) {
   if (!updated) return;
@@ -101,7 +206,7 @@ function updateControls(updated = currentDocument()) {
   editButton.hidden = editing;
   editButton.disabled = !doc.editId || generatingMonths.has(documentSelect.value);
   saveButton.hidden = cancelEdit.hidden = !editing;
-  saveButton.disabled = !doc.changed || Boolean(savingDocument) || settings.disabled;
+  saveButton.disabled = !doc.changed || !doc.draft?.headers.length || Boolean(savingDocument) || settings.disabled;
   cancelEdit.disabled = doc === savingDocument;
   form.querySelector(".generate").disabled = Boolean(savingDocument);
   const state = byId("preview-state");
@@ -110,6 +215,7 @@ function updateControls(updated = currentDocument()) {
   const note = byId("preview-note");
   note.dataset.error = String(Boolean(doc.error));
   let message = doc.files.join(" · ");
+  if (editing && !doc.draft.headers.length) message = "Добавьте столбец, чтобы сохранить таблицу.";
   if (doc.changed && settings.disabled) message = "Сохранить правки можно после завершения генерации.";
   if (doc.changed && savingDocument && doc !== savingDocument) message = "Дождитесь сохранения расписания «" + savingDocument.label + "».";
   note.textContent = doc.error || message;
@@ -120,9 +226,7 @@ function showDocument() {
   const { table } = doc;
   byId("paper-title").textContent = table.title;
   byId("paper-month").textContent = table.month.replace(/\.$/, "");
-  const headings = byId("paper-headers").cells;
-  [0, 2, 3, 4].forEach((column, i) => { headings[i].textContent = table.headers[column]; });
-  renderRows(table.rows, doc);
+  renderTable(doc);
   updateControls(doc);
   byId("document-toolbar").hidden = false;
   byId("canvas").scrollTo(0, 0);
@@ -145,11 +249,11 @@ byId("print").addEventListener("click", () => window.print());
 
 editButton.addEventListener("click", () => {
   const doc = currentDocument();
-  doc.draft = doc.table.rows.map(row => [...row.cells]);
+  doc.draft = structuredClone(doc.table);
   doc.changed = false;
-  renderRows(doc.table.rows, doc);
+  renderTable(doc);
   updateControls(doc);
-  byId("paper-rows").querySelector("textarea")?.focus({ preventScroll: true });
+  (paperRows.querySelector("textarea") || addFirstRow).focus({ preventScroll: true });
 });
 
 function finishEdit(doc) {
@@ -158,7 +262,7 @@ function finishEdit(doc) {
   doc.error = "";
   updateControls(doc);
   if (doc === currentDocument()) {
-    renderRows(doc.table.rows);
+    renderTable(doc);
     editButton.focus({ preventScroll: true });
   }
 }
@@ -168,17 +272,17 @@ saveButton.addEventListener("click", async () => {
   savingDocument = doc;
   doc.error = "";
   updateControls(doc);
-  byId("paper-rows").querySelectorAll("textarea").forEach(field => { field.readOnly = true; });
+  renderTable(doc);
   try {
     const response = await fetch("/api/preview", {
       method: "POST",
       headers: { ...auth, "Content-Type": "application/json" },
-      body: JSON.stringify({ editId: doc.editId, rows: doc.draft })
+      body: JSON.stringify({ editId: doc.editId, headers: doc.draft.headers, columnKinds: doc.draft.columnKinds, tableRows: doc.draft.rows })
     });
     await checkResponse(response);
     const result = await response.json();
     doc.editId = result.editId;
-    doc.table.rows.forEach((row, i) => { row.cells = doc.draft[i]; });
+    doc.table = doc.draft;
     savingDocument = null;
     finishEdit(doc);
   } catch (error) {
@@ -186,7 +290,7 @@ saveButton.addEventListener("click", async () => {
     doc.error = error instanceof TypeError ? "Не удалось связаться с приложением. Повторите сохранение." : error.message;
     updateControls(doc);
     if (doc === currentDocument()) {
-      byId("paper-rows").querySelectorAll("textarea").forEach(field => { field.readOnly = false; });
+      renderTable(doc);
     }
   }
 });

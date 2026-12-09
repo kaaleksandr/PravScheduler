@@ -114,10 +114,12 @@
               <p id="paper-month">Январь 2026 года</p>
             </div>
             <table class="document-table" aria-labelledby="paper-title paper-month">
-              <colgroup><col class="date-col"><col class="saints-col"><col class="week-col"><col class="service-col"></colgroup>
-              <thead><tr id="paper-headers"><th scope="col">Дата</th><th scope="col">Месяцеслов</th><th scope="col">Переходящие праздники</th><th scope="col">Богослужение</th></tr></thead>
+              <colgroup id="paper-columns"></colgroup>
+              <thead><tr id="paper-headers"></tr></thead>
               <tbody id="paper-rows"></tbody>
             </table>
+            <button type="button" class="secondary" id="add-first-row" hidden>Добавить строку</button>
+            <button type="button" class="secondary" id="add-first-column" hidden>Добавить столбец</button>
             <div class="paper-end" aria-hidden="true"><span></span>✦<span></span></div>
           </article>
         </div>
@@ -138,7 +140,7 @@
   </dialog>
   <dialog id="guide" class="utility-dialog" aria-labelledby="guide-title">
     <h2 id="guide-title">Как создать расписание</h2>
-    <ol class="guide-steps"><li>Выберите год, месяцы и один или несколько форматов.</li><li>Укажите папку и нажмите «Создать расписание». Для загрузки календаря нужен интернет.</li><li>Откройте нужный месяц в предпросмотре и нажмите «Редактировать». Впишите службы и время или поправьте другие ячейки. Кнопка «Сохранить» обновит файлы этого месяца.</li><li>Кнопка «Печать / PDF» отправит текущую таблицу на печать или позволит сохранить её в PDF.</li></ol>
+    <ol class="guide-steps"><li>Выберите год, месяцы и один или несколько форматов.</li><li>Укажите папку и нажмите «Создать расписание». Для загрузки календаря нужен интернет.</li><li>Откройте нужный месяц в предпросмотре и нажмите «Редактировать». Измените заголовки и заполните ячейки. В меню «Столбец» под заголовком можно вставить столбец слева или справа либо удалить текущий. Меню «Строка» в первой ячейке позволяет вставлять и удалять строки. Кнопка «Сохранить» обновит файлы этого месяца.</li><li>Кнопка «Печать / PDF» отправит текущую таблицу на печать или позволит сохранить её в PDF.</li></ol>
     <p>Повторное сохранение заменит одноимённые файлы в выбранной папке.</p>
     <div class="actions"><button id="close-help" class="primary" type="button">Понятно</button></div>
   </dialog>

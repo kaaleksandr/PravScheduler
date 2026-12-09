@@ -47,18 +47,31 @@ func writeCSV(w io.Writer, t Table) error {
 	c := csv.NewWriter(w)
 	c.Comma = ';'
 	c.UseCRLF = true
-	if err := c.Write(t.Headers[:]); err != nil {
+	record := make([]string, len(t.Headers))
+	writeRecord := func(values []string) error {
+		// A blank line is skipped by CSV readers, so quote a lone empty cell.
+		if len(values) == 1 && values[0] == "" {
+			c.Flush()
+			if err := c.Error(); err != nil {
+				return err
+			}
+			_, err := io.WriteString(w, "\"\"\r\n")
+			return err
+		}
+		for i, value := range values {
+			trimmed := strings.TrimSpace(value)
+			if trimmed != "" && strings.ContainsRune("=+-@", rune(trimmed[0])) {
+				value = "'" + value
+			}
+			record[i] = value
+		}
+		return c.Write(record)
+	}
+	if err := writeRecord(t.Headers); err != nil {
 		return err
 	}
 	for _, row := range t.Rows {
-		for i, value := range row.Cells {
-			// Spreadsheet software otherwise interprets some calendar text as a formula.
-			trimmed := strings.TrimSpace(value)
-			if trimmed != "" && strings.ContainsRune("=+-@", rune(trimmed[0])) {
-				row.Cells[i] = "'" + value
-			}
-		}
-		if err := c.Write(row.Cells[:]); err != nil {
+		if err := writeRecord(row.Cells); err != nil {
 			return err
 		}
 	}

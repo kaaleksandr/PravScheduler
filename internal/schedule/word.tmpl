@@ -25,12 +25,11 @@
         </w:tblBorders>
       </w:tblPr>
       <w:tblGrid>
-        <w:gridCol w:w="900"/><w:gridCol w:w="1350"/><w:gridCol w:w="2400"/>
-        <w:gridCol w:w="2200"/><w:gridCol w:w="2150"/>
+        {{range wordGrid .ColumnKinds}}<w:gridCol w:w="{{.}}"/>{{end}}
       </w:tblGrid>
       <w:tr>
         <w:tc>
-          <w:tcPr><w:gridSpan w:val="5"/><w:shd w:val="clear" w:fill="592437"/><w:vAlign w:val="center"/></w:tcPr>
+          <w:tcPr><w:gridSpan w:val="{{len .Headers}}"/><w:shd w:val="clear" w:fill="592437"/><w:vAlign w:val="center"/></w:tcPr>
           <w:p><w:pPr><w:jc w:val="center"/></w:pPr>
             <w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="40"/></w:rPr><w:t>{{xml .Title}}</w:t></w:r>
           </w:p>
@@ -38,7 +37,7 @@
       </w:tr>
       <w:tr>
         <w:tc>
-          <w:tcPr><w:gridSpan w:val="5"/><w:shd w:val="clear" w:fill="F1E9D8"/><w:vAlign w:val="center"/></w:tcPr>
+          <w:tcPr><w:gridSpan w:val="{{len .Headers}}"/><w:shd w:val="clear" w:fill="F1E9D8"/><w:vAlign w:val="center"/></w:tcPr>
           <w:p><w:pPr><w:jc w:val="center"/></w:pPr>
             <w:r><w:rPr><w:b/></w:rPr><w:t>{{xml .Month}}</w:t></w:r>
           </w:p>
@@ -46,7 +45,7 @@
       </w:tr>
       <w:tr>
         {{range .Headers -}}
-        <w:tc><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t>{{xml .}}</w:t></w:r></w:p></w:tc>
+        <w:tc><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r>{{range $i, $line := lines .}}{{if $i}}<w:br/>{{end}}<w:t xml:space="preserve">{{xml $line}}</w:t>{{end}}</w:r></w:p></w:tc>
         {{end -}}
       </w:tr>
       {{range $row := .Rows -}}
@@ -54,7 +53,7 @@
         {{range $column, $value := $row.Cells -}}
         <w:tc><w:p>
           <w:pPr><w:jc w:val="center"/></w:pPr>
-          <w:r><w:rPr>{{if eq $column 2}}<w:b/>{{end}}{{if $row.Highlight}}<w:color w:val="96263E"/>{{end}}<w:sz w:val="20"/><w:lang w:val="ru-RU"/></w:rPr>
+          <w:r><w:rPr>{{if eq (index $.ColumnKinds $column) "saints"}}<w:b/>{{end}}{{if $row.Highlight}}<w:color w:val="96263E"/>{{end}}<w:sz w:val="20"/><w:lang w:val="ru-RU"/></w:rPr>
             {{range $i, $line := lines $value}}{{if $i}}<w:br/>{{end}}<w:t xml:space="preserve">{{xml $line}}</w:t>{{end}}</w:r>
         </w:p></w:tc>
         {{end -}}

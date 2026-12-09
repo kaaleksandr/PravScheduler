@@ -29,27 +29,30 @@
 {{define "worksheet" -}}
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
   <cols>
-    <col min="1" max="1" width="10" customWidth="1"/><col min="2" max="2" width="14" customWidth="1"/>
-    <col min="3" max="3" width="24" customWidth="1"/><col min="4" max="4" width="20" customWidth="1"/>
-    <col min="5" max="5" width="25" customWidth="1"/>
+    {{range $i, $kind := .ColumnKinds -}}
+    <col min="{{oneBased $i}}" max="{{oneBased $i}}" width="{{excelWidth $kind}}" customWidth="1"/>
+    {{end -}}
   </cols>
   <sheetData>
     <row r="1" ht="30" customHeight="1"><c r="A1" s="1" t="inlineStr"><is><t>{{xml .Title}}</t></is></c></row>
     <row r="2"><c r="A2" s="2" t="inlineStr"><is><t>{{xml .Month}}</t></is></c></row>
     <row r="3" ht="30" customHeight="1">
       {{range $i, $label := .Headers -}}
-      <c r="{{column $i}}3" s="3" t="inlineStr"><is><t>{{xml $label}}</t></is></c>
+      <c r="{{column (oneBased $i)}}3" s="3" t="inlineStr"><is><t xml:space="preserve">{{xml $label}}</t></is></c>
       {{end -}}
     </row>
-    {{range $row := .Rows -}}
-    <row r="{{$row.Number}}">
+    {{range $index, $row := .Rows -}}
+    {{$number := sheetRow $index -}}
+    <row r="{{$number}}">
       {{range $i, $value := $row.Cells -}}
-      <c r="{{column $i}}{{$row.Number}}" s="{{$row.ExcelStyle $i}}" t="inlineStr"><is><t xml:space="preserve">{{xml $value}}</t></is></c>
+      <c r="{{column (oneBased $i)}}{{$number}}" s="{{$row.ExcelStyle (index $.ColumnKinds $i)}}" t="inlineStr"><is><t xml:space="preserve">{{xml $value}}</t></is></c>
       {{end -}}
     </row>
     {{end -}}
   </sheetData>
-  <mergeCells count="2"><mergeCell ref="A1:E1"/><mergeCell ref="A2:E2"/></mergeCells>
+  {{if gt (len .Headers) 1 -}}
+  <mergeCells count="2"><mergeCell ref="A1:{{column (len .Headers)}}1"/><mergeCell ref="A2:{{column (len .Headers)}}2"/></mergeCells>
+  {{end -}}
 </worksheet>
 {{end}}
 

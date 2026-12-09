@@ -3,6 +3,7 @@ package schedule
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -33,26 +34,56 @@ func MonthName(month time.Month) string {
 
 // Table contains the monthly schedule shared by previews and exports.
 type Table struct {
-	Title   string    `json:"title"`
-	Month   string    `json:"month"`
-	Headers [5]string `json:"headers"`
-	Rows    []Row     `json:"rows"`
+	Title       string   `json:"title"`
+	Month       string   `json:"month"`
+	Headers     []string `json:"headers"`
+	ColumnKinds []string `json:"columnKinds"`
+	Rows        []Row    `json:"rows"`
 }
 
-// Row contains the displayed cells and emphasis for one calendar day.
+// Row contains the displayed cells and emphasis for one schedule entry.
 type Row struct {
-	Number    int       `json:"-"`
-	Highlight bool      `json:"highlight"`
-	Cells     [5]string `json:"cells"`
+	Highlight bool     `json:"highlight"`
+	Cells     []string `json:"cells"`
+}
+
+// Word grid widths are relative weights in twips; Excel uses character widths.
+var columnWidths = map[string]struct{ word, excel int }{
+	"date": {900, 10}, "weekday": {1350, 14}, "saints": {2400, 24},
+	"week": {2200, 20}, "service": {2150, 25}, "custom": {2000, 20},
+}
+
+// Validate checks the editable columns and makes sure every row fits them.
+func (t Table) Validate(formats []string) error {
+	if len(t.Headers) < 1 || len(t.Headers) > 16384 {
+		return fmt.Errorf("в таблице должно быть от 1 до 16384 столбцов")
+	}
+	if len(t.Headers) > 63 && slices.Contains(formats, "docx") {
+		return fmt.Errorf("таблица Word поддерживает не более 63 столбцов")
+	}
+	if len(t.ColumnKinds) != len(t.Headers) {
+		return fmt.Errorf("количество типов столбцов не совпадает с количеством заголовков")
+	}
+	for _, kind := range t.ColumnKinds {
+		if _, ok := columnWidths[kind]; !ok {
+			return fmt.Errorf("неизвестный тип столбца %q", kind)
+		}
+	}
+	for _, row := range t.Rows {
+		if len(row.Cells) != len(t.Headers) {
+			return fmt.Errorf("число ячеек в строке должно совпадать с числом столбцов")
+		}
+	}
+	return nil
 }
 
 // Body styles in excel.tmpl come in pairs: regular/bold, then red/red-bold.
-func (row Row) ExcelStyle(column int) int {
+func (row Row) ExcelStyle(kind string) int {
 	style := 4
 	if row.Highlight {
 		style += 2
 	}
-	if column == 2 {
+	if kind == "saints" {
 		style++
 	}
 	return style
@@ -69,10 +100,11 @@ func monthlyTable(days []calendar.Day) (Table, error) {
 	}
 
 	t := Table{
-		Title:   "Расписание Богослужений",
-		Month:   fmt.Sprintf("%s %d года.", months[first.Month()], first.Year()),
-		Headers: [5]string{"Дата", "День недели", "Месяцеслов", "Переходящие праздники", "Богослужение"},
-		Rows:    make([]Row, 0, len(days)),
+		Title:       "Расписание Богослужений",
+		Month:       fmt.Sprintf("%s %d года.", months[first.Month()], first.Year()),
+		Headers:     []string{"Дата", "День недели", "Месяцеслов", "Переходящие праздники", "Богослужение"},
+		ColumnKinds: []string{"date", "weekday", "saints", "week", "service"},
+		Rows:        make([]Row, 0, len(days)),
 	}
 	for i, day := range days {
 		d := day.Date
@@ -90,9 +122,8 @@ func monthlyTable(days []calendar.Day) (Table, error) {
 			week = strings.TrimSpace(fmt.Sprintf("%s Глас %d-й.", week, day.Tone))
 		}
 		t.Rows = append(t.Rows, Row{
-			Number:    i + 4,
 			Highlight: len(day.Celebrations) > 0 || d.Weekday() == time.Sunday,
-			Cells: [5]string{
+			Cells: []string{
 				fmt.Sprintf("%d %s", d.Day(), shortMonths[d.Month()]),
 				weekdays[d.Weekday()], commemoration, week, "",
 			},

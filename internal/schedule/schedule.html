@@ -15,9 +15,9 @@
     table { width: 100%; min-width: 42rem; border-collapse: collapse; }
     th, td { padding: .5em .65em; border: 1px solid #c7bcac; text-align: left; vertical-align: top; }
     th { color: #462234; background: #f1e9d8; }
-    td { white-space: pre-wrap; overflow-wrap: anywhere; }
-    td:nth-child(3) { font-weight: bold; }
-    td:last-child { width: 20%; }
+    td, th { white-space: pre-wrap; overflow-wrap: anywhere; }
+    td.saints { font-weight: bold; }
+    col.service { width: 20%; }
     tr.highlight { color: #96263e; }
     @media (max-width: 50rem) { main { margin: 0; padding: 1rem; } }
     @page { size: A4 landscape; margin: 10mm; }
@@ -38,9 +38,10 @@
     </header>
     <div class="sheet">
       <table aria-label="{{.Title}} — {{.Month}}">
+        <colgroup>{{range .ColumnKinds}}<col class="{{.}}">{{end}}</colgroup>
         <thead><tr>{{range .Headers}}<th scope="col">{{.}}</th>{{end}}</tr></thead>
         <tbody>
-          {{range .Rows}}<tr{{if .Highlight}} class="highlight"{{end}}>{{range .Cells}}<td>{{.}}</td>{{end}}</tr>
+          {{range .Rows}}<tr{{if .Highlight}} class="highlight"{{end}}>{{range $i, $value := .Cells}}<td{{if eq (index $.ColumnKinds $i) "saints"}} class="saints"{{end}}>{{$value}}</td>{{end}}</tr>
           {{end}}
         </tbody>
       </table>

@@ -40,6 +40,9 @@ func WriteTableFormats(outDir string, year int, month time.Month, t Table, forma
 	if err := ValidateFormats(formats); err != nil {
 		return nil, err
 	}
+	if err := t.Validate(formats); err != nil {
+		return nil, err
+	}
 	stem := fmt.Sprintf("%d-%s", year, months[month])
 	if err := os.MkdirAll(outDir, 0755); err != nil {
 		return nil, err

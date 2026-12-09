@@ -19,9 +19,36 @@ var documents = template.Must(template.New("office").Funcs(template.FuncMap{
 		xml.EscapeText(&escaped, []byte(value))
 		return escaped.String()
 	},
-	"column": func(index int) string { return string(rune('A' + index)) },
-	"lines":  func(value string) []string { return strings.Split(value, "\n") },
+	"column":     excelColumn,
+	"oneBased":   func(index int) int { return index + 1 },
+	"excelWidth": func(kind string) int { return columnWidths[kind].excel },
+	"wordGrid":   wordGrid,
+	"sheetRow":   func(index int) int { return index + 4 },
+	"lines":      func(value string) []string { return strings.Split(value, "\n") },
 }).ParseFS(officeTemplates, "*.tmpl"))
+
+func excelColumn(number int) string {
+	var name string
+	for number > 0 {
+		number--
+		name = string(rune('A'+number%26)) + name
+		number /= 26
+	}
+	return name
+}
+
+func wordGrid(kinds []string) []int {
+	widths := make([]int, len(kinds))
+	var total int
+	for i, kind := range kinds {
+		widths[i] = columnWidths[kind].word
+		total += widths[i]
+	}
+	for i := range widths {
+		widths[i] = widths[i] * 9000 / total
+	}
+	return widths
+}
 
 type part struct {
 	path, template string

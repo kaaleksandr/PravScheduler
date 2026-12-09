@@ -4,10 +4,13 @@ import (
 	"archive/zip"
 	"encoding/csv"
 	"encoding/xml"
+	"html"
 	"io"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -54,7 +57,7 @@ func TestSelectedExportsMatchPreview(t *testing.T) {
 		t.Fatalf("CSV records: %v, %v", records, err)
 	}
 	for i, row := range preview.Rows {
-		cells := row.Cells
+		cells := slices.Clone(row.Cells)
 		if i == 2 {
 			cells[2] = "'=2+2"
 		}
@@ -233,6 +236,90 @@ func TestEditedServiceInMonthlyFiles(t *testing.T) {
 	records, err := reader.ReadAll()
 	if err != nil || records[2][4] != service {
 		t.Fatalf("CSV service cell: %v, %v", records, err)
+	}
+}
+
+func TestEditedColumnsInMonthlyFiles(t *testing.T) {
+	var table Table
+	row := Row{Highlight: true}
+	for i := 1; i <= 27; i++ {
+		table.Headers = append(table.Headers, "Столбец "+strconv.Itoa(i))
+		table.ColumnKinds = append(table.ColumnKinds, "custom")
+		row.Cells = append(row.Cells, strconv.Itoa(i))
+	}
+	table.Headers[26], table.ColumnKinds[26], row.Cells[26] = "=Праздники", "saints", "+Память"
+	table.Rows = []Row{row}
+	paths, err := WriteTableFormats(t.TempDir(), 2024, time.February, table, []string{"csv", "html", "docx", "xlsx"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if table.Headers[26] != "=Праздники" || table.Rows[0].Cells[26] != "+Память" {
+		t.Fatal("CSV formatting modified the table")
+	}
+	csvData, err := os.ReadFile(paths[0])
+	if err != nil || !strings.Contains(string(csvData), ";'=Праздники\r\n") || !strings.Contains(string(csvData), ";'+Память\r\n") {
+		t.Fatalf("CSV missing escaped header or value: %v", err)
+	}
+	page, err := os.ReadFile(paths[1])
+	text := html.UnescapeString(string(page))
+	if err != nil || !strings.Contains(text, `<td class="saints">+Память</td>`) || !strings.Contains(text, `<th scope="col">=Праздники</th>`) {
+		t.Fatalf("HTML missing moved column: %v", err)
+	}
+	var word struct {
+		Grid []struct{} `xml:"body>tbl>tblGrid>gridCol"`
+		Rows []struct {
+			Cells []struct {
+				Span *struct {
+					Val int `xml:"val,attr"`
+				} `xml:"tcPr>gridSpan"`
+				Bold *struct{} `xml:"p>r>rPr>b"`
+				Text string    `xml:"p>r>t"`
+			} `xml:"tc"`
+		} `xml:"body>tbl>tr"`
+	}
+	readPart(t, paths[2], "word/document.xml", &word)
+	if len(word.Grid) != 27 || word.Rows[0].Cells[0].Span.Val != 27 || word.Rows[1].Cells[0].Span.Val != 27 ||
+		word.Rows[2].Cells[26].Text != table.Headers[26] || word.Rows[3].Cells[26].Text != row.Cells[26] ||
+		word.Rows[3].Cells[26].Bold == nil || word.Rows[3].Cells[2].Bold != nil {
+		t.Fatal("Word grid, title spans, or moved commemoration incorrect")
+	}
+	var sheet struct {
+		Cols []struct{} `xml:"cols>col"`
+		Rows []struct {
+			Cells []struct {
+				Ref   string `xml:"r,attr"`
+				Style int    `xml:"s,attr"`
+				Text  string `xml:"is>t"`
+			} `xml:"c"`
+		} `xml:"sheetData>row"`
+		Merges []struct {
+			Ref string `xml:"ref,attr"`
+		} `xml:"mergeCells>mergeCell"`
+	}
+	readPart(t, paths[3], "xl/worksheets/sheet1.xml", &sheet)
+	cell := sheet.Rows[3].Cells[26]
+	if len(sheet.Cols) != 27 || sheet.Merges[1].Ref != "A2:AA2" || sheet.Rows[2].Cells[26].Text != table.Headers[26] ||
+		cell.Ref != "AA4" || cell.Text != row.Cells[26] || cell.Style != 7 || sheet.Rows[3].Cells[2].Style != 6 {
+		t.Fatal("Excel column range, labels or styles incorrect")
+	}
+}
+
+func TestSingleEmptyColumn(t *testing.T) {
+	table := Table{Headers: []string{""}, ColumnKinds: []string{"custom"}, Rows: []Row{{Cells: []string{""}}}}
+	paths, err := WriteTableFormats(t.TempDir(), 2024, time.February, table, []string{"csv", "xlsx"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(paths[0])
+	if err != nil || string(data) != "\uFEFF\"\"\r\n\"\"\r\n" {
+		t.Fatalf("empty CSV records: %q, %v", data, err)
+	}
+	var sheet struct {
+		Merges []struct{} `xml:"mergeCells>mergeCell"`
+	}
+	readPart(t, paths[1], "xl/worksheets/sheet1.xml", &sheet)
+	if len(sheet.Merges) != 0 {
+		t.Fatal("single-column sheet should not have merged cells")
 	}
 }
 
