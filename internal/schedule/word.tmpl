@@ -55,7 +55,7 @@
         <w:tc><w:p>
           <w:pPr><w:jc w:val="center"/></w:pPr>
           <w:r><w:rPr>{{if eq $column 2}}<w:b/>{{end}}{{if $row.Highlight}}<w:color w:val="96263E"/>{{end}}<w:sz w:val="20"/><w:lang w:val="ru-RU"/></w:rPr>
-            <w:t xml:space="preserve">{{xml $value}}</w:t></w:r>
+            {{range $i, $line := lines $value}}{{if $i}}<w:br/>{{end}}<w:t xml:space="preserve">{{xml $line}}</w:t>{{end}}</w:r>
         </w:p></w:tc>
         {{end -}}
       </w:tr>

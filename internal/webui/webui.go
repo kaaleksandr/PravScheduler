@@ -40,6 +40,7 @@ type server struct {
 	generate GenerateFunc
 	token    string
 	active   sync.Mutex
+	previews map[string]savedPreview // Accessed under active during generation and edits.
 	dirMu    sync.Mutex
 	dir      string
 }
@@ -54,7 +55,7 @@ func New(defaultDir string, generate GenerateFunc) (http.Handler, error) {
 	if _, err := rand.Read(secret[:]); err != nil {
 		return nil, err
 	}
-	s := &server{generate: generate, token: hex.EncodeToString(secret[:]), dir: dir}
+	s := &server{generate: generate, token: hex.EncodeToString(secret[:]), dir: dir, previews: make(map[string]savedPreview)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.index)
 	files := http.FileServer(http.FS(assets))
@@ -63,6 +64,7 @@ func New(defaultDir string, generate GenerateFunc) (http.Handler, error) {
 	mux.Handle("GET /church.svg", files)
 	mux.HandleFunc("GET /api/folders", s.folders)
 	mux.HandleFunc("POST /api/generate", s.create)
+	mux.HandleFunc("POST /api/preview", s.savePreview)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host, _, err := net.SplitHostPort(r.Host)
 		if err != nil {
@@ -155,8 +157,9 @@ func (s *server) folders(w http.ResponseWriter, r *http.Request) {
 
 type update struct {
 	app.Progress
-	Done   bool `json:"done,omitempty"`
-	Failed bool `json:"failed,omitempty"`
+	EditID string `json:"editId,omitempty"`
+	Done   bool   `json:"done,omitempty"`
+	Failed bool   `json:"failed,omitempty"`
 }
 
 func (s *server) create(w http.ResponseWriter, r *http.Request) {
@@ -202,7 +205,7 @@ func (s *server) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.active.TryLock() {
-		http.Error(w, "Уже создаётся расписание. Дождитесь завершения.", http.StatusConflict)
+		http.Error(w, "Идёт запись расписания. Дождитесь завершения.", http.StatusConflict)
 		return
 	}
 	defer s.active.Unlock()
@@ -222,7 +225,13 @@ func (s *server) create(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	report := func(p app.Progress) { send(update{Progress: p}) }
+	report := func(p app.Progress) {
+		event := update{Progress: p}
+		if p.Document != nil {
+			event.EditID = s.rememberPreview(p.Document, outDir, formats)
+		}
+		send(event)
+	}
 	report(app.Progress{Percent: -1, Message: "Получаем данные календаря…"})
 	if err := s.generate(ctx, year, months, outDir, formats, report); err != nil {
 		send(update{Progress: app.Progress{Message: err.Error()}, Done: true, Failed: true})

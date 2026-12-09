@@ -101,6 +101,9 @@
         <div class="document-toolbar" id="document-toolbar" hidden>
           <label class="sr-only" for="document-select">Сохранённое расписание</label>
           <select id="document-select"></select>
+          <button class="secondary" id="edit-document" type="button">Редактировать</button>
+          <button class="primary" id="save-document" type="button" hidden>Сохранить</button>
+          <button class="secondary" id="cancel-edit" type="button" hidden>Отмена</button>
           <button class="secondary print-button" id="print" type="button"><svg aria-hidden="true" class="icon"><use href="#i-print"/></svg>Печать / PDF</button>
         </div>
         <div class="canvas" id="canvas" tabindex="0" role="region" aria-label="Лист расписания с прокруткой">
@@ -118,7 +121,7 @@
             <div class="paper-end" aria-hidden="true"><span></span>✦<span></span></div>
           </article>
         </div>
-        <div class="preview-footer"><svg aria-hidden="true" class="icon"><use href="#i-info"/></svg><span id="preview-note">После создания здесь появится ваше расписание.</span></div>
+        <div class="preview-footer"><svg aria-hidden="true" class="icon"><use href="#i-info"/></svg><span id="preview-note" role="status">Создайте расписание, чтобы редактировать и печатать таблицу.</span></div>
       </section>
     </div>
   </main>
@@ -135,7 +138,7 @@
   </dialog>
   <dialog id="guide" class="utility-dialog" aria-labelledby="guide-title">
     <h2 id="guide-title">Как создать расписание</h2>
-    <ol class="guide-steps"><li>Выберите год, месяцы и один или несколько форматов.</li><li>Укажите папку и нажмите «Создать расписание». Для загрузки календаря нужен интернет.</li><li>Откройте нужный месяц в предпросмотре. Кнопка «Печать / PDF» отправит весь месяц на печать или позволит сохранить его в PDF.</li></ol>
+    <ol class="guide-steps"><li>Выберите год, месяцы и один или несколько форматов.</li><li>Укажите папку и нажмите «Создать расписание». Для загрузки календаря нужен интернет.</li><li>Откройте нужный месяц в предпросмотре и нажмите «Редактировать». Впишите службы и время или поправьте другие ячейки. Кнопка «Сохранить» обновит файлы этого месяца.</li><li>Кнопка «Печать / PDF» отправит текущую таблицу на печать или позволит сохранить её в PDF.</li></ol>
     <p>Повторное сохранение заменит одноимённые файлы в выбранной папке.</p>
     <div class="actions"><button id="close-help" class="primary" type="button">Понятно</button></div>
   </dialog>

@@ -185,6 +185,57 @@ func TestEditableOfficeSchedules(t *testing.T) {
 	}
 }
 
+func TestEditedServiceInMonthlyFiles(t *testing.T) {
+	dir := t.TempDir()
+	formats := []string{"docx", "xlsx", "html", "csv"}
+	paths, table, err := WriteMonthFormats(dir, leapFebruary(), formats)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := []string{"09:00 — Литургия", "", "17:00 — Вечерня & исповедь"}
+	service := strings.Join(lines, "\n")
+	table.Rows[1].Cells[4] = service
+	updated, err := WriteTableFormats(dir, 2024, time.February, table, formats)
+	if err != nil || !reflect.DeepEqual(updated, paths) {
+		t.Fatalf("update monthly files: %v, %v", updated, err)
+	}
+	var word struct {
+		Rows []struct {
+			Cells []struct {
+				Lines  []string   `xml:"p>r>t"`
+				Breaks []struct{} `xml:"p>r>br"`
+			} `xml:"tc"`
+		} `xml:"body>tbl>tr"`
+	}
+	readPart(t, paths[0], "word/document.xml", &word)
+	if cell := word.Rows[4].Cells[4]; !reflect.DeepEqual(cell.Lines, lines) || len(cell.Breaks) != 2 {
+		t.Fatalf("Word service cell: %+v", cell)
+	}
+	var sheet struct {
+		Rows []struct {
+			Cells []string `xml:"c>is>t"`
+		} `xml:"sheetData>row"`
+	}
+	readPart(t, paths[1], "xl/worksheets/sheet1.xml", &sheet)
+	if got := sheet.Rows[4].Cells[4]; got != service {
+		t.Fatalf("Excel service cell: %q", got)
+	}
+	html, err := os.ReadFile(paths[2])
+	if err != nil || !strings.Contains(string(html), "<td>"+strings.ReplaceAll(service, "&", "&amp;")+"</td>") {
+		t.Fatalf("missing edited service in HTML: %v", err)
+	}
+	raw, err := os.ReadFile(paths[3])
+	if err != nil {
+		t.Fatal(err)
+	}
+	reader := csv.NewReader(strings.NewReader(string(raw)))
+	reader.Comma = ';'
+	records, err := reader.ReadAll()
+	if err != nil || records[2][4] != service {
+		t.Fatalf("CSV service cell: %v, %v", records, err)
+	}
+}
+
 func TestWriteMonthRestoresPreviousOutput(t *testing.T) {
 	dir := t.TempDir()
 	doc := filepath.Join(dir, "2024-Февраль.docx")

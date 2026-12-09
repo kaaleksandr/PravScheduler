@@ -20,6 +20,7 @@ var documents = template.Must(template.New("office").Funcs(template.FuncMap{
 		return escaped.String()
 	},
 	"column": func(index int) string { return string(rune('A' + index)) },
+	"lines":  func(value string) []string { return strings.Split(value, "\n") },
 }).ParseFS(officeTemplates, "*.tmpl"))
 
 type part struct {

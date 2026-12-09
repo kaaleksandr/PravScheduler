@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/kaaleksandr/PravScheduler/internal/calendar"
 )
@@ -19,23 +20,27 @@ func WriteMonth(outDir string, days []calendar.Day) ([]string, error) {
 // WriteMonthFormats publishes the requested formats together and returns the
 // displayed schedule and paths in the same order as formats.
 func WriteMonthFormats(outDir string, days []calendar.Day, formats []string) ([]string, Table, error) {
-	if err := ValidateFormats(formats); err != nil {
-		return nil, Table{}, err
-	}
 	t, err := monthlyTable(days)
 	if err != nil {
 		return nil, Table{}, err
 	}
 	date := days[0].Date
-	stem := fmt.Sprintf("%d-%s", date.Year(), months[date.Month()])
-	paths, err := publishMonth(outDir, stem, t, formats)
+	paths, err := WriteTableFormats(outDir, date.Year(), date.Month(), t, formats)
 	if err != nil {
 		return nil, Table{}, err
 	}
 	return paths, t, nil
 }
 
-func publishMonth(outDir, stem string, t Table, formats []string) (paths []string, err error) {
+// WriteTableFormats publishes the cells of a prepared schedule to its monthly files.
+func WriteTableFormats(outDir string, year int, month time.Month, t Table, formats []string) (paths []string, err error) {
+	if year < 1 || year > 9999 || month < time.January || month > time.December {
+		return nil, fmt.Errorf("неверный год или месяц расписания")
+	}
+	if err := ValidateFormats(formats); err != nil {
+		return nil, err
+	}
+	stem := fmt.Sprintf("%d-%s", year, months[month])
 	if err := os.MkdirAll(outDir, 0755); err != nil {
 		return nil, err
 	}
