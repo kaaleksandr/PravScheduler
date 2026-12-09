@@ -70,3 +70,15 @@ Remove-Item Env:CGO_ENABLED, Env:GOARCH, Env:GOOS
 ```
 
 GitHub Actions запускает тесты на Windows и Ubuntu и прикладывает исполняемые файлы к результатам сборки.
+
+## Выпуск релиза
+
+Запишите номер версии в корневой файл [VERSION](VERSION) в формате `1.2.3` и включите его в коммит релиза. Из этого коммита создайте и отправьте тег с префиксом `v`. В PowerShell имя тега можно взять из файла.
+
+```powershell
+$tag = "v" + (Get-Content -Raw VERSION).Trim()
+git tag $tag
+git push origin "refs/tags/$tag"
+```
+
+GitHub Actions сверит тег с версией в отмеченном коммите. После успешных проверок и сборки на обеих платформах в GitHub Releases появится релиз с файлами `scheduler-windows-amd64.exe` и `scheduler-linux-amd64`.

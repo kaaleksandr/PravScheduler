@@ -1,6 +1,10 @@
-name: Test and build
+name: Test, build and release
 
-on: [push, pull_request]
+on:
+  push:
+    branches: ['**']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  pull_request:
 
 permissions:
   contents: read
@@ -22,6 +26,16 @@ jobs:
       GOARCH: amd64
     steps:
       - uses: actions/checkout@v6
+      - name: Check release version
+        shell: pwsh
+        run: |
+          $version = (Get-Content -Raw VERSION).Trim()
+          if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
+            throw 'VERSION must contain a version such as 1.2.3'
+          }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -cne "v$version") {
+            throw "Expected tag v$version from VERSION, got $env:GITHUB_REF_NAME"
+          }
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
@@ -32,3 +46,25 @@ jobs:
         with:
           name: scheduler-${{ matrix.platform }}
           path: dist/${{ matrix.binary }}
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: scheduler-*
+          path: dist
+          merge-multiple: true
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/scheduler-linux-amd64 dist/scheduler-windows-amd64.exe \
+            --verify-tag --generate-notes
