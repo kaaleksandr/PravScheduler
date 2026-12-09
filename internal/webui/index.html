@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="scheduler-token" content="{{.Token}}">
+  <title>Расписание богослужений</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Расписание богослужений</h1>
+      <p>Для каждого выбранного месяца будут созданы файлы Word и Excel с данными православного календаря.</p>
+    </header>
+    <noscript>Для выбора папки и создания документов включите JavaScript в браузере.</noscript>
+    <form id="schedule" method="post" action="/api/generate">
+      <fieldset id="settings">
+        <legend class="sr-only">Параметры расписания</legend>
+        <div class="period">
+          <div class="year">
+            <label for="year">Год</label>
+            <select id="year" name="year">
+              {{range .Years}}<option value="{{.}}"{{if eq . $.SelectedYear}} selected{{end}}>{{.}}</option>{{end}}
+            </select>
+          </div>
+          <fieldset>
+            <legend>Месяцы</legend>
+            <div class="months">
+              {{range .Months}}<label class="month"><input type="checkbox" name="month" value="{{printf "%d" .Number}}"{{if .Selected}} checked{{end}}> {{.Name}}</label>
+              {{end}}
+            </div>
+          </fieldset>
+        </div>
+        <div class="destination">
+          <label for="dir">Папка для документов</label>
+          <div class="path">
+            <input id="dir" name="dir" type="text" required value="{{.Dir}}" spellcheck="false">
+            <button type="button" id="browse">Обзор…</button>
+          </div>
+        </div>
+        <button type="submit" class="primary">Создать расписание</button>
+      </fieldset>
+      <div class="result" aria-live="polite">
+        <p id="status"></p>
+        <progress id="progress" aria-label="Ход создания документов" max="100" hidden></progress>
+      </div>
+    </form>
+  </main>
+  <dialog id="picker" aria-labelledby="picker-title">
+    <h2 id="picker-title">Выберите папку</h2>
+    <p id="location" class="location"></p>
+    <button id="up" type="button">На уровень выше</button>
+    <ul id="folders"></ul>
+    <p id="folder-status" aria-live="polite"></p>
+    <div class="actions">
+      <button id="cancel" type="button">Отмена</button>
+      <button id="choose" type="button" class="primary">Выбрать эту папку</button>
+    </div>
+  </dialog>
+</body>
+</html>

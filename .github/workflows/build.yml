@@ -1,0 +1,34 @@
+name: Test and build
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            binary: scheduler-linux-amd64
+            platform: linux-amd64
+          - os: windows-latest
+            binary: scheduler-windows-amd64.exe
+            platform: windows-amd64
+    runs-on: ${{ matrix.os }}
+    env:
+      CGO_ENABLED: '0'
+      GOARCH: amd64
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go build -trimpath -o dist/${{ matrix.binary }} .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scheduler-${{ matrix.platform }}
+          path: dist/${{ matrix.binary }}

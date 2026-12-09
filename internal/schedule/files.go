@@ -1,0 +1,104 @@
+package schedule
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/kaaleksandr/Scheduler/internal/calendar"
+)
+
+// WriteMonth creates or replaces both documents for one complete month.
+// The paths returned on success are in DOCX, XLSX order.
+func WriteMonth(outDir string, days []calendar.Day) (paths []string, err error) {
+	t, err := monthlyTable(days)
+	if err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(outDir, 0755); err != nil {
+		return nil, err
+	}
+	date := days[0].Date
+	stem := fmt.Sprintf("%d-%s", date.Year(), months[date.Month()])
+	// A fixed staging directory keeps simultaneous writers for this month apart.
+	stage := filepath.Join(outDir, "."+stem+".tmp")
+	if err := os.Mkdir(stage, 0700); err != nil {
+		if errors.Is(err, os.ErrExist) {
+			return nil, fmt.Errorf("рабочая папка %s уже существует. Проверьте, завершена ли предыдущая запись", stage)
+		}
+		return nil, err
+	}
+	keepStage := false
+	defer func() {
+		if !keepStage {
+			err = errors.Join(err, os.RemoveAll(stage))
+		}
+	}()
+
+	names := []string{stem + ".docx", stem + ".xlsx"}
+	for i, parts := range [][]part{wordParts, excelParts} {
+		if err := writePackage(filepath.Join(stage, names[i]), parts, t); err != nil {
+			return nil, err
+		}
+	}
+	var files []replacement
+	for _, name := range names {
+		files = append(files, replacement{
+			output: filepath.Join(outDir, name),
+			staged: filepath.Join(stage, name),
+			backup: filepath.Join(stage, name+".previous"),
+		})
+	}
+	for i := range files {
+		if err := files[i].publish(); err != nil {
+			var restoreErr error
+			for j := i; j >= 0; j-- {
+				restoreErr = errors.Join(restoreErr, files[j].restore())
+			}
+			if restoreErr != nil {
+				keepStage = true
+				return nil, fmt.Errorf("%w. Резервные копии сохранены в %s", errors.Join(err, restoreErr), stage)
+			}
+			return nil, err
+		}
+		paths = append(paths, files[i].output)
+	}
+	return paths, nil
+}
+
+type replacement struct {
+	output, staged, backup string
+	backedUp, installed    bool
+}
+
+func (r *replacement) publish() error {
+	info, err := os.Lstat(r.output)
+	switch {
+	case err == nil:
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("%s не является обычным файлом", r.output)
+		}
+		if err := os.Rename(r.output, r.backup); err != nil {
+			return err
+		}
+		r.backedUp = true
+	case !errors.Is(err, os.ErrNotExist):
+		return err
+	}
+	if err := os.Rename(r.staged, r.output); err != nil {
+		return err
+	}
+	r.installed = true
+	return nil
+}
+
+func (r replacement) restore() error {
+	if r.backedUp {
+		return os.Rename(r.backup, r.output)
+	}
+	if r.installed {
+		return os.Remove(r.output)
+	}
+	return nil
+}
