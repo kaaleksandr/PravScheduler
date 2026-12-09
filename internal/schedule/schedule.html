@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} — {{.Month}}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #2f2630; background: #f5f0e7; font: 1rem/1.45 Georgia, "Times New Roman", serif; }
+    main { max-width: 76rem; margin: 2rem auto; padding: 2.5rem; border-top: 4px solid #aa8747; background: white; }
+    header { text-align: center; }
+    h1 { margin: 0; color: #592437; font-size: 2em; }
+    header p { margin: .4em 0 1.6em; }
+    .sheet { overflow-x: auto; }
+    table { width: 100%; min-width: 42rem; border-collapse: collapse; }
+    th, td { padding: .5em .65em; border: 1px solid #c7bcac; text-align: left; vertical-align: top; }
+    th { color: #462234; background: #f1e9d8; }
+    td:nth-child(3) { font-weight: bold; }
+    td:last-child { width: 20%; }
+    tr.highlight { color: #96263e; }
+    @media (max-width: 50rem) { main { margin: 0; padding: 1rem; } }
+    @page { size: A4 landscape; margin: 10mm; }
+    @media print {
+      body { background: white; font-size: 10pt; }
+      main { padding: 0; border: 0; margin: 0; max-width: none; }
+      .sheet { overflow: visible; }
+      table { min-width: 0; }
+      tr { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>{{.Title}}</h1>
+      <p>{{.Month}}</p>
+    </header>
+    <div class="sheet">
+      <table aria-label="{{.Title}} — {{.Month}}">
+        <thead><tr>{{range .Headers}}<th scope="col">{{.}}</th>{{end}}</tr></thead>
+        <tbody>
+          {{range .Rows}}<tr{{if .Highlight}} class="highlight"{{end}}>{{range .Cells}}<td>{{.}}</td>{{end}}</tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </main>
+</body>
+</html>

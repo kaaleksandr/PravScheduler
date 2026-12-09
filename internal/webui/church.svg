@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 410 220" fill="none" stroke="#e8c591" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <path id="cross" d="M0 0V15m-4-10h8m-6-3h4m-5 8 6 3"/>
+    <!-- Each rib follows the swelling profile of a gilded cupola. -->
+    <g id="cupola">
+      <use href="#cross" transform="translate(0 -61)" stroke-width="1.25"/>
+      <circle cy="-45" r="1.6"/>
+      <path d="M0-43C-2-34-12-30-19-24c-9 8-7 16 2 22l3 2h28l3-2c9-6 11-14 2-22C12-30 2-34 0-43Z" fill="#e8c591" fill-opacity=".09" stroke-width="1.25"/>
+      <g stroke-width=".65">
+        <path d="M0-42c-3 15-26 27-16 40m16-39c-2 12-15 24-12 34l2 5m10-38C-2-24-7-13-5-2m5-38c3 15 26 27 16 38m-16-38C2-27 15-15 12-7l-2 5M0-39c2 15 7 26 5 37"/>
+        <path d="M-21-19c5-3 11-4 14-9m-15 13c5-3 8-4 12-8m-11 12 9-6m-7 9 6-4m25 8 5-6m-2 7 5-6"/>
+      </g>
+      <path d="M-15 0h30v2h-30z" fill="#e8c591" fill-opacity=".36"/>
+    </g>
+    <g id="window">
+      <path d="M-4.8 0v-12.5c0-2.9 1.8-5.3 4.8-7.5 3 2.2 4.8 4.6 4.8 7.5V0z"/>
+      <path d="M-2.8-1.6v-11c0-2.3 1.1-3.8 2.8-5.4 1.7 1.6 2.8 3.1 2.8 5.4v11z" fill="#e8c591" fill-opacity=".17" stroke-width=".65"/>
+      <path d="M0-16v14m-2.5-9h5m-5 5h5m-7.8 7h10.6" stroke-width=".55"/>
+    </g>
+    <g id="turret">
+      <use href="#cupola"/>
+      <path d="M-14 2v29m28-29v29M-16 3h32v3h-32zM-14 8l3 1 4-1 4 1 3-1 3 1 4-1 4 1 3-1m-28 19h28m-30 3h32v3h-32z"/>
+      <use href="#window" transform="translate(-8 25) scale(.43 .76)"/>
+      <use href="#window" transform="translate(0 25) scale(.53 .8)"/>
+      <use href="#window" transform="translate(8 25) scale(.43 .76)"/>
+      <path d="M-12 12v13m8-14v14m8-14v14m8-13v13" stroke-width=".55" opacity=".8"/>
+    </g>
+    <g id="bay">
+      <path d="M-14-1v-8c0-8 7-14 14-16 7 2 14 8 14 16v8M-11-3v-6c0-6 5-12 11-14 6 2 11 8 11 14v6"/>
+      <path d="M-7-4v-5c0-4 3-8 7-10 4 2 7 6 7 10v5z" fill="#e8c591" fill-opacity=".13" stroke-width=".7"/>
+      <path d="M0-18v13m-4-9v9m8-9v9m-14 1h20" stroke-width=".65"/>
+    </g>
+    <g id="wing">
+      <path d="M0 0h47l-3-3H4ZM3 1v39m40-39v39M0 40h45v3H0zM2 32h41M4 35h37"/>
+      <path d="M3-4c.5-8 6-13 13-16 6 2 11 8 12 16m-22-1c1-5 4-9 10-12 5 3 8 7 9 12m0-7c3-4 6-6 9-7 6 3 9 8 10 15m-16-9 6-4c4 3 6 6 7 11"/>
+      <use href="#window" transform="translate(12 27) scale(.73 .98)"/>
+      <use href="#window" transform="translate(32 27) scale(.73 .98)"/>
+      <path d="M4 3h36m-36 2h36m-19 2v24m2-24v24m-18-1h12m10 0h12m-34 8h7m3-2h10m3 2h9" stroke-width=".55"/>
+    </g>
+    <g id="birch" stroke-width=".8">
+      <path d="M0 0c-1-12-1-25-3-38m3 34c2-9 4-18 7-23m-8 17-8-12m8 6 5-14m-6 4-5-7m10 20 7-6"/>
+      <path d="M-9-13c-5 1-9-2-7-5-4-2-4-6-1-8-2-3-1-6 2-7-2-3 0-6 2-6 0-4 2-6 5-6 0-4 2-6 5-5 2-5 6-4 7 0 4 0 6 4 4 7 4 1 6 4 4 8 3 0 4 3 3 6 4 1 4 5 1 7 1 3-1 6-5 6-1 4-5 6-8 4" stroke-width=".85"/>
+      <path d="m-13-21 4 3m-6-10 4 4m-2-13 4 6m5-13 2 4m9-7-2 6m6 11-4 5m6-2-3 4m-14-4-4-4m13 1-2 5m-8-16 3 6" stroke-width=".65"/>
+    </g>
+    <pattern id="roof-hatch" width="4.3" height="4.3" patternUnits="userSpaceOnUse">
+      <path d="m-1 1 2-2m-1 5 4-4m-1 5 2-2" stroke-width=".48"/>
+    </pattern>
+  </defs>
+  <!-- The broken ground and cloud lines retain the open edges of a copperplate vignette. -->
+  <g opacity=".43" stroke-width=".7">
+    <path d="M12 102h25c5 0 7-2 13-2h26m-53 5h31m8-10h35m-75 22h40m-23 2h36m252-73h32l6-3h16m-44 6h25m-13 7h32m-3 11h20M62 64h36l4-2h18m-39 5h29"/>
+    <path d="M24 171c12 0 19-4 30-3 8 0 14-3 23-5 9-3 19-2 30-5m-73 16 43-6m301-10 15-2 9 1"/>
+  </g>
+  <g opacity=".6">
+    <use href="#birch" transform="translate(80 196) scale(.62 .72)"/>
+    <use href="#birch" transform="translate(62 195) scale(-.49 .53)"/>
+    <use href="#birch" transform="translate(37 196) scale(.46 .43)"/>
+    <use href="#birch" transform="translate(369 195) scale(-.7 .83)"/>
+    <use href="#birch" transform="translate(389 196) scale(.5 .62)"/>
+    <path d="M17 198c9-3 17 0 23-2 8-3 15 2 24-1l15 1m279-1 15-2 12 3 18-1" stroke-width=".75"/>
+  </g>
+  <!-- Two pairs of towers flank a broad central drum. -->
+  <use href="#turret" transform="translate(141 107) scale(.52)"/>
+  <use href="#turret" transform="translate(304 107) scale(.52)"/>
+  <use href="#turret" transform="translate(175 91) scale(.68)"/>
+  <use href="#turret" transform="translate(270 91) scale(.68)"/>
+  <use href="#turret" transform="translate(222.5 72) scale(1.05)"/>
+  <g stroke-width="1">
+    <path d="m136 124-9 13h26l-8-13Zm164 0-9 13h26l-9-13Z" fill="url(#roof-hatch)"/>
+    <path d="m163 114-12 20 29-8 6-11Zm119 0 12 20-29-8-6-11Z" fill="url(#roof-hatch)"/>
+    <path d="M204 107c-3 3-12 6-19 8l-10 15 27-9c2-9 11-14 20.5-18 10 4 19 9 21 18l27 9-10-15c-7-2-16-5-19-8" fill="url(#roof-hatch)"/>
+    <path d="M184 116c3-2 7-2 11-3m55 0 11 3m-83 11 18-6m53 0 19 6" stroke-width=".65"/>
+    <path d="M204 125c1-9 8-16 18.5-20 10.5 4 17.5 11 18.5 20m-33-2c2-7 7-12 14.5-15 7.5 3 13 8 15 15"/>
+    <path d="M218 118c0-2 2-5 4.5-6 2.5 1 4.5 4 4.5 6Z" fill="#e8c591" fill-opacity=".17"/>
+    <path d="M125 139c1-7 6-12 16-16 6 3 12 8 14 13m-27 2c1-5 7-10 13-13 6 3 9 7 12 11m137 0c2-5 8-10 14-13 10 4 15 9 16 16m-28-3c3-4 6-8 12-11 6 3 12 8 13 13"/>
+    <use href="#bay" transform="translate(176 144) scale(1.01 .93)"/>
+    <use href="#bay" transform="translate(269 144) scale(1.01 .93)"/>
+    <path d="M150 143c0-6 4-10 9-13l6 4m115 0 6-4c5 3 9 7 9 13m-104-6c2-7 5-10 11-12m41 0c5 2 10 6 11 12"/>
+    <path d="M127 139h24m143 0h24m-189 3v13m19-13v10m149-10v10m19-10v13M152 144h38m65 0h38m-140 2h37m65 0h37"/>
+    <use href="#wing" transform="translate(86 156)"/>
+    <use href="#wing" transform="translate(359 156) scale(-1 1)"/>
+    <path d="M133 154h17v43h-17zm162 0h17v43h-17z"/>
+    <path d="M131 154v-3h17l4 3m141 0 4-3h17v3m-158-7v47m29-47v47m74-47v47m29-47v47M151 194h39m65 0h39M149 197h41m65 0h41"/>
+    <use href="#window" transform="translate(142 184) scale(.72 1.02)"/>
+    <use href="#window" transform="translate(303 184) scale(.72 1.02)"/>
+    <use href="#window" transform="translate(168 182) scale(.85 1.5)"/>
+    <use href="#window" transform="translate(181 182) scale(.85 1.5)"/>
+    <use href="#window" transform="translate(264 182) scale(.85 1.5)"/>
+    <use href="#window" transform="translate(277 182) scale(.85 1.5)"/>
+    <path d="M155 188h35m65 0h35m-135 2h35m65 0h35m-156-2h16m145 0h16m-155-30v26m2-29v29m128-29v29m2-26v26" stroke-width=".62"/>
+  </g>
+  <!-- The raised entrance gable and nested stone archivolts. -->
+  <g>
+    <path d="M187 148v-3l11-6c5-10 14-17 24.5-21 10.5 4 19.5 11 24.5 21l11 6v3l-13-6c-5-9-12.5-16-22.5-20-10 4-17.5 11-22.5 20z" fill="#e8c591" fill-opacity=".13" stroke-width="1.25"/>
+    <path d="M191 148v45m5-47v48m53-48v48m5-46v45m-54-55c5-8 13-14 22.5-18 9.5 4 17.5 10 22.5 18" stroke-width=".75"/>
+    <circle cx="222.5" cy="139" r="7"/>
+    <circle cx="222.5" cy="139" r="5.1"/>
+    <path d="M217.5 139h10m-5-5v10m-3.6-8.6 7.2 7.2m0-7.2-7.2 7.2" stroke-width=".62"/>
+    <path d="M195 195v-24c0-11 12-19 27.5-24 15.5 5 27.5 13 27.5 24v24m-51.5 0v-24c0-10 11-17 24-21.5 13 4.5 24 11.5 24 21.5v24m-45.5 0v-22c0-9 10-17 21.5-21 11.5 4 21.5 12 21.5 21v22"/>
+    <path d="M207 194v-18c0-6 6-13 15.5-17 9.5 4 15.5 11 15.5 17v18z" fill="#e8c591" fill-opacity=".11"/>
+    <path d="M211 193v-15c0-6 5-11.5 11.5-14.5 6.5 3 11.5 8.5 11.5 14.5v15m-11.5-29v29m-11-17.5h22m-21 3h8v12h-8zm12.5 0h7v12h-7z" stroke-width=".7"/>
+    <path d="M204 172v20m37-20v20m-41-22h6m33 0h6m-47 24h50v3h-50zm-5 3h60v3h-60zm-4 3h68v3h-68z"/>
+    <path d="m201 161 3 2m4-8 2 3m5-7 1 3m14-3-1 3m8 1-2 3m8 3-3 2m-25 8 3 2m13-2-3 2" stroke-width=".65"/>
+    <path d="M82 200h108m65 0h108m-281 2h82m109 0h82m-182 2h83m-142 2h64m128-2h27" opacity=".8"/>
+  </g>
+  <g opacity=".56" stroke-width=".65">
+    <path d="M17 202h52m-30 2h47m-14 5h84m-39 2h67m-5-5h71m-55 3h90m-37 3h39m-6-6h65m-23 2h38m-7-5h42m-27-3h28"/>
+    <path d="m84 193-3-5m3 4 2-6m-35 11-2-5m4 5 2-4m309 7 2-6m1 6 3-3"/>
+  </g>
+</svg>

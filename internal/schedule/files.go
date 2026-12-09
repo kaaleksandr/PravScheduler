@@ -11,16 +11,34 @@ import (
 
 // WriteMonth creates or replaces both documents for one complete month.
 // The paths returned on success are in DOCX, XLSX order.
-func WriteMonth(outDir string, days []calendar.Day) (paths []string, err error) {
+func WriteMonth(outDir string, days []calendar.Day) ([]string, error) {
+	paths, _, err := WriteMonthFormats(outDir, days, []string{"docx", "xlsx"})
+	return paths, err
+}
+
+// WriteMonthFormats publishes the requested formats together and returns the
+// displayed schedule and paths in the same order as formats.
+func WriteMonthFormats(outDir string, days []calendar.Day, formats []string) ([]string, Table, error) {
+	if err := ValidateFormats(formats); err != nil {
+		return nil, Table{}, err
+	}
 	t, err := monthlyTable(days)
 	if err != nil {
-		return nil, err
-	}
-	if err := os.MkdirAll(outDir, 0755); err != nil {
-		return nil, err
+		return nil, Table{}, err
 	}
 	date := days[0].Date
 	stem := fmt.Sprintf("%d-%s", date.Year(), months[date.Month()])
+	paths, err := publishMonth(outDir, stem, t, formats)
+	if err != nil {
+		return nil, Table{}, err
+	}
+	return paths, t, nil
+}
+
+func publishMonth(outDir, stem string, t Table, formats []string) (paths []string, err error) {
+	if err := os.MkdirAll(outDir, 0755); err != nil {
+		return nil, err
+	}
 	// A fixed staging directory keeps simultaneous writers for this month apart.
 	stage := filepath.Join(outDir, "."+stem+".tmp")
 	if err := os.Mkdir(stage, 0700); err != nil {
@@ -36,17 +54,21 @@ func WriteMonth(outDir string, days []calendar.Day) (paths []string, err error) 
 		}
 	}()
 
-	names := []string{stem + ".docx", stem + ".xlsx"}
-	for i, parts := range [][]part{wordParts, excelParts} {
-		if err := writePackage(filepath.Join(stage, names[i]), parts, t); err != nil {
+	var files []replacement
+	for _, format := range formats {
+		name := stem + "." + format
+		staged := filepath.Join(stage, name)
+		file, err := os.Create(staged)
+		if err != nil {
 			return nil, err
 		}
-	}
-	var files []replacement
-	for _, name := range names {
+		writeErr := formatWriters[format](file, t)
+		if err := errors.Join(writeErr, file.Close()); err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
 		files = append(files, replacement{
 			output: filepath.Join(outDir, name),
-			staged: filepath.Join(stage, name),
+			staged: staged,
 			backup: filepath.Join(stage, name+".previous"),
 		})
 	}

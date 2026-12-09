@@ -19,9 +19,9 @@
         <w:tblW w:w="5000" w:type="pct"/>
         <w:jc w:val="center"/>
         <w:tblBorders>
-          <w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/>
-          <w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/>
-          <w:insideH w:val="single" w:sz="4"/><w:insideV w:val="single" w:sz="4"/>
+          <w:top w:val="single" w:sz="4" w:color="B6A788"/><w:left w:val="single" w:sz="4" w:color="B6A788"/>
+          <w:bottom w:val="single" w:sz="4" w:color="B6A788"/><w:right w:val="single" w:sz="4" w:color="B6A788"/>
+          <w:insideH w:val="single" w:sz="4" w:color="B6A788"/><w:insideV w:val="single" w:sz="4" w:color="B6A788"/>
         </w:tblBorders>
       </w:tblPr>
       <w:tblGrid>
@@ -30,7 +30,7 @@
       </w:tblGrid>
       <w:tr>
         <w:tc>
-          <w:tcPr><w:gridSpan w:val="5"/><w:shd w:val="clear" w:fill="2EC0FD"/><w:vAlign w:val="center"/></w:tcPr>
+          <w:tcPr><w:gridSpan w:val="5"/><w:shd w:val="clear" w:fill="592437"/><w:vAlign w:val="center"/></w:tcPr>
           <w:p><w:pPr><w:jc w:val="center"/></w:pPr>
             <w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="40"/></w:rPr><w:t>{{xml .Title}}</w:t></w:r>
           </w:p>
@@ -38,7 +38,7 @@
       </w:tr>
       <w:tr>
         <w:tc>
-          <w:tcPr><w:gridSpan w:val="5"/><w:shd w:val="clear" w:fill="CCCCCC"/><w:vAlign w:val="center"/></w:tcPr>
+          <w:tcPr><w:gridSpan w:val="5"/><w:shd w:val="clear" w:fill="F1E9D8"/><w:vAlign w:val="center"/></w:tcPr>
           <w:p><w:pPr><w:jc w:val="center"/></w:pPr>
             <w:r><w:rPr><w:b/></w:rPr><w:t>{{xml .Month}}</w:t></w:r>
           </w:p>
@@ -54,7 +54,7 @@
         {{range $column, $value := $row.Cells -}}
         <w:tc><w:p>
           <w:pPr><w:jc w:val="center"/></w:pPr>
-          <w:r><w:rPr>{{if eq $column 2}}<w:b/>{{end}}{{if $row.Highlight}}<w:color w:val="FF0000"/>{{end}}<w:sz w:val="20"/><w:lang w:val="ru-RU"/></w:rPr>
+          <w:r><w:rPr>{{if eq $column 2}}<w:b/>{{end}}{{if $row.Highlight}}<w:color w:val="96263E"/>{{end}}<w:sz w:val="20"/><w:lang w:val="ru-RU"/></w:rPr>
             <w:t xml:space="preserve">{{xml $value}}</w:t></w:r>
         </w:p></w:tc>
         {{end -}}

@@ -5,59 +5,139 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="pravscheduler-token" content="{{.Token}}">
   <title>PravScheduler — Расписание богослужений</title>
+  <link rel="icon" href="/church.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/app.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <main>
-    <header>
-      <h1>Расписание богослужений</h1>
-      <p>Для каждого выбранного месяца будут созданы файлы Word и Excel с данными православного календаря.</p>
-    </header>
-    <noscript>Для выбора папки и создания документов включите JavaScript в браузере.</noscript>
-    <form id="schedule" method="post" action="/api/generate">
-      <fieldset id="settings">
-        <legend class="sr-only">Параметры расписания</legend>
-        <div class="period">
-          <div class="year">
+  <svg class="symbol-set" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-book" viewBox="0 0 28 28"><path d="M3 9c4.3-.9 7.7.2 11 2.4C17.3 9.2 20.7 8.1 25 9v14c-4.1-1-8 .1-11 2-3-1.9-6.9-3-11-2zM14 12v12M6.5 13c1.6-.1 2.9.4 4.3 1M17.3 14c1.4-.7 2.6-1.1 4.2-1M14 2v6m-2.6-3.6h5.2"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 0 1 4.9.7c0 1.8-2.5 2.1-2.5 4M12 17h.01"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 6h3m5 0h10M3 12h10m5 0h3M3 18h5m5 0h8"/><circle cx="8.5" cy="6" r="2.3"/><circle cx="15.5" cy="12" r="2.3"/><circle cx="10.5" cy="18" r="2.3"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M7.5 3v4m9-4v4M4 10h16m-12 4h2m4 0h2"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m7 9 5 5 5-5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.6 4.5L19 7"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 8V5a1 1 0 0 1 1-1h5l2 3h7a2 2 0 0 1 2 2v2M3 9h6l2 2h10l-2.4 8.3a1 1 0 0 1-1 .7H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4.5 4.5V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M13.5 3v5h5M8.5 12h6.5m-6.5 4h5"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><path d="M6 3h8l4.5 4.5V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M13.5 3v5h5M8 11h7.5v6.5H8zM8 14.2h7.5m-3.8-3.2v6.5"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M3 8h18m-12 3.5-2.5 2.4L9 16.3m6-4.8 2.5 2.4-2.5 2.4"/></symbol>
+    <symbol id="i-create" viewBox="0 0 24 24"><path d="M12 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h8l4 4v4M12 3v5h5M7.5 12h5m-5 4h3m6.5-2v7m-3.5-3.5h7"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 17H3V9h18v8h-3M6 14h12v7H6zM17.5 11h.5"/></symbol>
+    <symbol id="i-cross" viewBox="0 0 32 40"><path d="M16 3v34m-5-29h10M5 15h22M9 25l14 6" stroke-width="2.2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></symbol>
+  </svg>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="/" aria-label="PravScheduler — главная"><span class="brand-mark"><svg aria-hidden="true" class="icon"><use href="#i-book"/></svg></span>PravScheduler</a>
+      <div class="masthead-actions">
+        <span class="local-state"><i></i>Локальный режим</span>
+        <button id="help" class="help-button" type="button"><svg aria-hidden="true" class="icon"><use href="#i-help"/></svg>Справка</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero" aria-labelledby="page-title">
+    <div class="wrap hero-inner">
+      <div class="hero-copy">
+        <p class="eyebrow"><span aria-hidden="true"></span>Приходской календарь</p>
+        <h1 id="page-title">Расписание богослужений</h1>
+        <p class="intro">Подготовьте расписание по православному календарю для печати и редактирования.</p>
+      </div>
+      <img class="engraving" src="/church.svg" alt="" width="410" height="220">
+    </div>
+  </section>
+
+  <main class="wrap workspace">
+    <section class="panel parameters" aria-labelledby="settings-title">
+      <div class="panel-head"><span class="heading-icon"><svg aria-hidden="true" class="icon"><use href="#i-sliders"/></svg></span><h2 id="settings-title">Параметры расписания</h2></div>
+      <noscript>Для создания и просмотра расписаний включите JavaScript в браузере.</noscript>
+      <form id="schedule" method="post" action="/api/generate">
+        <fieldset id="settings">
+          <legend class="sr-only">Параметры расписания</legend>
+          <div class="field">
             <label for="year">Год</label>
-            <select id="year" name="year">
-              {{range .Years}}<option value="{{.}}"{{if eq . $.SelectedYear}} selected{{end}}>{{.}}</option>{{end}}
-            </select>
+            <div class="year-control"><svg aria-hidden="true" class="icon"><use href="#i-calendar"/></svg>
+              <select id="year" name="year">{{range .Years}}<option value="{{.}}"{{if eq . $.SelectedYear}} selected{{end}}>{{.}}</option>{{end}}</select>
+              <svg aria-hidden="true" class="icon chevron"><use href="#i-down"/></svg>
+            </div>
           </div>
-          <fieldset>
-            <legend>Месяцы</legend>
+          <fieldset class="field months-field">
+            <legend class="sr-only">Месяцы</legend>
+            <div class="month-heading"><span aria-hidden="true">Месяцы</span><button type="button" class="text-button select-all" id="toggle-months">Выбрать все</button></div>
             <div class="months">
-              {{range .Months}}<label class="month"><input type="checkbox" name="month" value="{{printf "%d" .Number}}"{{if .Selected}} checked{{end}}> {{.Name}}</label>
-              {{end}}
+              {{range .Months}}<label class="month" title="{{.Name}}"><input type="checkbox" name="month" value="{{printf "%d" .Number}}" aria-label="{{.Name}}"{{if .Selected}} checked{{end}}><svg aria-hidden="true" class="icon"><use href="#i-check"/></svg><span>{{printf "%.3s" .Name}}</span></label>{{end}}
             </div>
           </fieldset>
-        </div>
-        <div class="destination">
-          <label for="dir">Папка для документов</label>
-          <div class="path">
-            <input id="dir" name="dir" type="text" required value="{{.Dir}}" spellcheck="false">
-            <button type="button" id="browse">Обзор…</button>
+          <fieldset class="field formats-field">
+            <legend>Форматы сохранения</legend>
+            <div class="formats">
+              <label class="format word"><input type="checkbox" name="format" value="docx" checked><span class="file-icon"><svg aria-hidden="true" class="icon"><use href="#i-file"/></svg></span><span class="format-copy"><strong>DOCX</strong><small>Word</small></span><span class="tick"><svg aria-hidden="true" class="icon"><use href="#i-check"/></svg></span></label>
+              <label class="format excel"><input type="checkbox" name="format" value="xlsx" checked><span class="file-icon"><svg aria-hidden="true" class="icon"><use href="#i-table"/></svg></span><span class="format-copy"><strong>XLSX</strong><small>Excel</small></span><span class="tick"><svg aria-hidden="true" class="icon"><use href="#i-check"/></svg></span></label>
+              <label class="format html"><input type="checkbox" name="format" value="html"><span class="file-icon"><svg aria-hidden="true" class="icon"><use href="#i-code"/></svg></span><span class="format-copy"><strong>HTML</strong><small>Веб-страница</small></span><span class="tick"><svg aria-hidden="true" class="icon"><use href="#i-check"/></svg></span></label>
+              <label class="format csv"><input type="checkbox" name="format" value="csv"><span class="file-icon"><svg aria-hidden="true" class="icon"><use href="#i-table"/></svg></span><span class="format-copy"><strong>CSV</strong><small>Таблица</small></span><span class="tick"><svg aria-hidden="true" class="icon"><use href="#i-check"/></svg></span></label>
+            </div>
+          </fieldset>
+          <div class="field destination">
+            <label for="dir">Папка сохранения</label>
+            <div class="path"><input id="dir" name="dir" type="text" required value="{{.Dir}}" spellcheck="false"><button class="browse" type="button" id="browse" title="Выбрать папку" aria-label="Выбрать папку"><svg aria-hidden="true" class="icon"><use href="#i-folder"/></svg></button></div>
           </div>
+          <button type="submit" class="primary generate"><svg aria-hidden="true" class="icon"><use href="#i-create"/></svg>Создать расписание</button>
+        </fieldset>
+        <div class="result" aria-live="polite"><p id="status"></p><progress id="progress" aria-label="Ход создания документов" max="100" hidden></progress></div>
+      </form>
+    </section>
+
+    <div id="preview-slot">
+      <section id="preview" class="panel preview" aria-labelledby="preview-title">
+        <div class="panel-head preview-head">
+          <span class="heading-icon"><svg aria-hidden="true" class="icon"><use href="#i-eye"/></svg></span><h2 id="preview-title">Предпросмотр</h2>
+          <span class="preview-state" id="preview-state">Образец</span>
+          <button class="icon-button expand" id="expand" type="button" aria-label="Развернуть предпросмотр" title="Развернуть предпросмотр"><svg aria-hidden="true" class="icon"><use href="#i-expand"/></svg></button>
         </div>
-        <button type="submit" class="primary">Создать расписание</button>
-      </fieldset>
-      <div class="result" aria-live="polite">
-        <p id="status"></p>
-        <progress id="progress" aria-label="Ход создания документов" max="100" hidden></progress>
-      </div>
-    </form>
+        <div class="document-toolbar" id="document-toolbar" hidden>
+          <label class="sr-only" for="document-select">Сохранённое расписание</label>
+          <select id="document-select"></select>
+          <button class="secondary print-button" id="print" type="button"><svg aria-hidden="true" class="icon"><use href="#i-print"/></svg>Печать / PDF</button>
+        </div>
+        <div class="canvas" id="canvas" tabindex="0" role="region" aria-label="Лист расписания с прокруткой">
+          <article class="paper" id="paper">
+            <div class="paper-heading">
+              <div class="paper-emblem" aria-hidden="true"><span></span><svg aria-hidden="true" class="icon"><use href="#i-cross"/></svg><span></span></div>
+              <h3 id="paper-title">Расписание богослужений</h3>
+              <p id="paper-month">Январь 2026 года</p>
+            </div>
+            <table class="document-table" aria-labelledby="paper-title paper-month">
+              <colgroup><col class="date-col"><col class="saints-col"><col class="week-col"><col class="service-col"></colgroup>
+              <thead><tr id="paper-headers"><th scope="col">Дата</th><th scope="col">Месяцеслов</th><th scope="col">Переходящие праздники</th><th scope="col">Богослужение</th></tr></thead>
+              <tbody id="paper-rows"></tbody>
+            </table>
+            <div class="paper-end" aria-hidden="true"><span></span>✦<span></span></div>
+          </article>
+        </div>
+        <div class="preview-footer"><svg aria-hidden="true" class="icon"><use href="#i-info"/></svg><span id="preview-note">После создания здесь появится ваше расписание.</span></div>
+      </section>
+    </div>
   </main>
-  <dialog id="picker" aria-labelledby="picker-title">
+  <footer class="wrap site-footer"><span>PravScheduler</span><span>Источник данных · <a href="https://days.pravoslavie.ru/" target="_blank" rel="noopener noreferrer">Православие.Ru ↗</a></span></footer>
+
+  <dialog id="viewer" class="viewer" aria-labelledby="preview-title"></dialog>
+  <dialog id="picker" class="utility-dialog" aria-labelledby="picker-title">
     <h2 id="picker-title">Выберите папку</h2>
     <p id="location" class="location"></p>
-    <button id="up" type="button">На уровень выше</button>
+    <button id="up" type="button" class="secondary">На уровень выше</button>
     <ul id="folders"></ul>
     <p id="folder-status" aria-live="polite"></p>
-    <div class="actions">
-      <button id="cancel" type="button">Отмена</button>
-      <button id="choose" type="button" class="primary">Выбрать эту папку</button>
-    </div>
+    <div class="actions"><button id="cancel" type="button" class="secondary">Отмена</button><button id="choose" type="button" class="primary">Выбрать эту папку</button></div>
+  </dialog>
+  <dialog id="guide" class="utility-dialog" aria-labelledby="guide-title">
+    <h2 id="guide-title">Как создать расписание</h2>
+    <ol class="guide-steps"><li>Выберите год, месяцы и один или несколько форматов.</li><li>Укажите папку и нажмите «Создать расписание». Для загрузки календаря нужен интернет.</li><li>Откройте нужный месяц в предпросмотре. Кнопка «Печать / PDF» отправит весь месяц на печать или позволит сохранить его в PDF.</li></ol>
+    <p>Повторное сохранение заменит одноимённые файлы в выбранной папке.</p>
+    <div class="actions"><button id="close-help" class="primary" type="button">Понятно</button></div>
   </dialog>
 </body>
 </html>

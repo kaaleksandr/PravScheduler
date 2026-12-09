@@ -19,7 +19,29 @@ type Generator struct {
 	Calendar calendar.Client
 }
 
+// Document describes the files published for one month and their shared contents.
+type Document struct {
+	Month time.Month     `json:"month"`
+	Year  int            `json:"year"`
+	Table schedule.Table `json:"table"`
+	Files []string       `json:"files"`
+}
+
+type Progress struct {
+	Percent  int       `json:"percent"`
+	Message  string    `json:"message"`
+	Document *Document `json:"document,omitempty"`
+}
+
 func (g Generator) Generate(ctx context.Context, year int, months []time.Month, out string, progress func(int, string)) error {
+	return g.GenerateFormats(ctx, year, months, out, []string{"docx", "xlsx"}, func(p Progress) {
+		if progress != nil {
+			progress(p.Percent, p.Message)
+		}
+	})
+}
+
+func (g Generator) GenerateFormats(ctx context.Context, year int, months []time.Month, out string, formats []string, progress func(Progress)) error {
 	if year < 1 || year > 9999 {
 		return errors.New("год должен быть в диапазоне от 1 до 9999")
 	}
@@ -29,6 +51,9 @@ func (g Generator) Generate(ctx context.Context, year int, months []time.Month, 
 	if strings.TrimSpace(out) == "" {
 		return errors.New("укажите папку для расписаний")
 	}
+	if err := schedule.ValidateFormats(formats); err != nil {
+		return err
+	}
 	months = slices.Clone(months)
 	slices.Sort(months)
 	months = slices.Compact(months)
@@ -37,7 +62,7 @@ func (g Generator) Generate(ctx context.Context, year int, months []time.Month, 
 		if month < time.January || month > time.December {
 			return fmt.Errorf("номер месяца должен быть от 1 до 12, получено %d", month)
 		}
-		total += daysInMonth(year, month) + 1 // Include publication of each pair.
+		total += daysInMonth(year, month) + 1 // Include publication of each month.
 	}
 	if err := ctx.Err(); err != nil {
 		return err
@@ -46,9 +71,9 @@ func (g Generator) Generate(ctx context.Context, year int, months []time.Month, 
 		return fmt.Errorf("папка для расписаний: %w", err)
 	}
 	completed := 0
-	report := func(message string) {
+	report := func(message string, document *Document) {
 		if progress != nil {
-			progress(completed*100/total, message)
+			progress(Progress{Percent: completed * 100 / total, Message: message, Document: document})
 		}
 	}
 	for _, month := range months {
@@ -58,7 +83,7 @@ func (g Generator) Generate(ctx context.Context, year int, months []time.Month, 
 				return err
 			}
 			date := time.Date(year, month, i+1, 0, 0, 0, 0, time.UTC)
-			report("Загрузка календаря за " + date.Format("02.01.2006"))
+			report("Загрузка календаря за "+date.Format("02.01.2006"), nil)
 			day, err := g.Calendar.Fetch(ctx, date)
 			if err != nil {
 				return fmt.Errorf("календарь за %s: %w", date.Format("02.01.2006"), err)
@@ -69,8 +94,8 @@ func (g Generator) Generate(ctx context.Context, year int, months []time.Month, 
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		report("Создание расписания за " + schedule.MonthName(month))
-		paths, err := schedule.WriteMonth(out, days)
+		report("Создание расписания за "+schedule.MonthName(month), nil)
+		paths, table, err := schedule.WriteMonthFormats(out, days, formats)
 		if err != nil {
 			return fmt.Errorf("сохранение расписания за %s: %w", schedule.MonthName(month), err)
 		}
@@ -79,7 +104,9 @@ func (g Generator) Generate(ctx context.Context, year int, months []time.Month, 
 		for i, path := range paths {
 			names[i] = filepath.Base(path)
 		}
-		report("Созданы файлы: " + strings.Join(names, ", "))
+		report("Сохранено: "+strings.Join(names, ", "), &Document{
+			Month: month, Year: year, Table: table, Files: names,
+		})
 	}
 	return nil
 }

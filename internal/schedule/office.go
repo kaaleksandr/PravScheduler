@@ -5,7 +5,7 @@ import (
 	"embed"
 	"encoding/xml"
 	"fmt"
-	"os"
+	"io"
 	"strings"
 	"text/template"
 )
@@ -41,25 +41,16 @@ var excelParts = []part{
 	{"xl/styles.xml", "styles"},
 }
 
-func writePackage(path string, parts []part, t table) error {
-	f, err := os.Create(path)
-	if err != nil {
-		return err
-	}
-	archive := zip.NewWriter(f)
+func writePackage(w io.Writer, parts []part, t Table) error {
+	archive := zip.NewWriter(w)
 	for _, part := range parts {
 		writer, err := archive.Create(part.path)
 		if err == nil {
 			err = documents.ExecuteTemplate(writer, part.template, t)
 		}
 		if err != nil {
-			f.Close()
-			return fmt.Errorf("%s (%s): %w", path, part.path, err)
+			return fmt.Errorf("%s: %w", part.path, err)
 		}
 	}
-	if err := archive.Close(); err != nil {
-		f.Close()
-		return err
-	}
-	return f.Close()
+	return archive.Close()
 }

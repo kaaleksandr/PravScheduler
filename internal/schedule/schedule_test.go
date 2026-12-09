@@ -2,11 +2,13 @@ package schedule
 
 import (
 	"archive/zip"
+	"encoding/csv"
 	"encoding/xml"
 	"io"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -23,6 +25,65 @@ func leapFebruary() []calendar.Day {
 	days[1].Celebrations = []string{"Первый праздник.", "Второй."}
 	days[1].Week, days[1].Tone = "Седмица.", 3
 	return days
+}
+
+func TestSelectedExportsMatchPreview(t *testing.T) {
+	dir := t.TempDir()
+	days := leapFebruary()
+	days[2].Saints = []string{"=2+2"}
+	days[3].Saints = []string{"Память; \"цитата\""}
+	paths, preview, err := WriteMonthFormats(dir, days, []string{"csv", "html"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil || len(entries) != 2 || len(paths) != 2 || filepath.Ext(paths[0]) != ".csv" || filepath.Ext(paths[1]) != ".html" {
+		t.Fatalf("unexpected exports: %v, %v, %v", paths, entries, err)
+	}
+	if len(preview.Rows) != len(days) || !preview.Rows[1].Highlight || preview.Rows[0].Highlight || preview.Rows[2].Cells[2] != "=2+2" {
+		t.Fatalf("incorrect preview data: %v", preview)
+	}
+	raw, err := os.ReadFile(paths[0])
+	if err != nil || !strings.HasPrefix(string(raw), "\uFEFF") {
+		t.Fatalf("read UTF-8 CSV: %v", err)
+	}
+	reader := csv.NewReader(strings.NewReader(strings.TrimPrefix(string(raw), "\uFEFF")))
+	reader.Comma = ';'
+	records, err := reader.ReadAll()
+	if err != nil || len(records) != len(preview.Rows)+1 || !reflect.DeepEqual(records[0], preview.Headers[:]) {
+		t.Fatalf("CSV records: %v, %v", records, err)
+	}
+	for i, row := range preview.Rows {
+		cells := row.Cells
+		if i == 2 {
+			cells[2] = "'=2+2"
+		}
+		if !reflect.DeepEqual(records[i+1], cells[:]) {
+			t.Fatalf("CSV row %d: %v, want %v", i+1, records[i+1], cells)
+		}
+	}
+	raw, err = os.ReadFile(paths[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := string(raw)
+	for _, want := range []string{preview.Month, "Первый &lt;святой&gt; &amp; спутники", `<tr class="highlight"><td>2 фев</td>`, "<td>29 фев</td>"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("missing from HTML: %s", want)
+		}
+	}
+}
+
+func TestFormatsValidatedBeforeWriting(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "output")
+	for _, formats := range [][]string{nil, {"docx", "docx"}, {"csv", "../file"}} {
+		if _, _, err := WriteMonthFormats(dir, leapFebruary(), formats); err == nil {
+			t.Errorf("accepted invalid formats %q", formats)
+		}
+	}
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Fatalf("unexpected output directory: %v", err)
+	}
 }
 
 func readPart(t *testing.T, path, part string, document any) {

@@ -17,13 +17,16 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/kaaleksandr/PravScheduler/internal/app"
+	"github.com/kaaleksandr/PravScheduler/internal/schedule"
 )
 
 // GenerateFunc creates schedules for the selected year and months. Progress
 // callbacks run synchronously. A negative percentage means indeterminate.
-type GenerateFunc func(ctx context.Context, year int, months []time.Month, outDir string, progress func(int, string)) error
+type GenerateFunc func(ctx context.Context, year int, months []time.Month, outDir string, formats []string, progress func(app.Progress)) error
 
-//go:embed index.html app.css app.js
+//go:embed index.html app.css app.js church.svg
 var assets embed.FS
 
 var form = template.Must(template.ParseFS(assets, "index.html"))
@@ -57,6 +60,7 @@ func New(defaultDir string, generate GenerateFunc) (http.Handler, error) {
 	files := http.FileServer(http.FS(assets))
 	mux.Handle("GET /app.css", files)
 	mux.Handle("GET /app.js", files)
+	mux.Handle("GET /church.svg", files)
 	mux.HandleFunc("GET /api/folders", s.folders)
 	mux.HandleFunc("POST /api/generate", s.create)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -150,10 +154,9 @@ func (s *server) folders(w http.ResponseWriter, r *http.Request) {
 }
 
 type update struct {
-	Percent int    `json:"percent"`
-	Message string `json:"message"`
-	Done    bool   `json:"done,omitempty"`
-	Failed  bool   `json:"failed,omitempty"`
+	app.Progress
+	Done   bool `json:"done,omitempty"`
+	Failed bool `json:"failed,omitempty"`
 }
 
 func (s *server) create(w http.ResponseWriter, r *http.Request) {
@@ -181,6 +184,11 @@ func (s *server) create(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(months) == 0 {
 		http.Error(w, "Выберите хотя бы один месяц.", http.StatusBadRequest)
+		return
+	}
+	formats := r.PostForm["format"]
+	if err := schedule.ValidateFormats(formats); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	outDir := r.PostForm.Get("dir")
@@ -214,14 +222,14 @@ func (s *server) create(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	report := func(percent int, message string) { send(update{Percent: percent, Message: message}) }
-	report(-1, "Получаем данные календаря…")
-	if err := s.generate(ctx, year, months, outDir, report); err != nil {
-		send(update{Message: err.Error(), Done: true, Failed: true})
+	report := func(p app.Progress) { send(update{Progress: p}) }
+	report(app.Progress{Percent: -1, Message: "Получаем данные календаря…"})
+	if err := s.generate(ctx, year, months, outDir, formats, report); err != nil {
+		send(update{Progress: app.Progress{Message: err.Error()}, Done: true, Failed: true})
 		return
 	}
 	s.dirMu.Lock()
 	s.dir = outDir
 	s.dirMu.Unlock()
-	send(update{Percent: 100, Message: "Документы сохранены в папке «" + outDir + "».", Done: true})
+	send(update{Progress: app.Progress{Percent: 100, Message: "Документы сохранены в папке «" + outDir + "»."}, Done: true})
 }

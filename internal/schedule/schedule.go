@@ -1,4 +1,4 @@
-// Package schedule writes the editable monthly service schedule in Word and Excel formats.
+// Package schedule builds and exports monthly service schedules.
 package schedule
 
 import (
@@ -31,21 +31,23 @@ func MonthName(month time.Month) string {
 	return strings.ToLower(months[month])
 }
 
-type table struct {
-	Title   string
-	Month   string
-	Headers [5]string
-	Rows    []tableRow
+// Table contains the monthly schedule shared by previews and exports.
+type Table struct {
+	Title   string    `json:"title"`
+	Month   string    `json:"month"`
+	Headers [5]string `json:"headers"`
+	Rows    []Row     `json:"rows"`
 }
 
-type tableRow struct {
-	Number    int
-	Highlight bool
-	Cells     [5]string
+// Row contains the displayed cells and emphasis for one calendar day.
+type Row struct {
+	Number    int       `json:"-"`
+	Highlight bool      `json:"highlight"`
+	Cells     [5]string `json:"cells"`
 }
 
 // Body styles in excel.tmpl come in pairs: regular/bold, then red/red-bold.
-func (row tableRow) ExcelStyle(column int) int {
+func (row Row) ExcelStyle(column int) int {
 	style := 4
 	if row.Highlight {
 		style += 2
@@ -56,26 +58,26 @@ func (row tableRow) ExcelStyle(column int) int {
 	return style
 }
 
-func monthlyTable(days []calendar.Day) (table, error) {
+func monthlyTable(days []calendar.Day) (Table, error) {
 	if len(days) == 0 {
-		return table{}, fmt.Errorf("нет календарных данных для расписания")
+		return Table{}, fmt.Errorf("нет календарных данных для расписания")
 	}
 	first := days[0].Date
 	last := time.Date(first.Year(), first.Month()+1, 0, 0, 0, 0, 0, time.UTC)
 	if len(days) != last.Day() {
-		return table{}, fmt.Errorf("ожидалось %d дней за месяц, получено %d", last.Day(), len(days))
+		return Table{}, fmt.Errorf("ожидалось %d дней за месяц, получено %d", last.Day(), len(days))
 	}
 
-	t := table{
+	t := Table{
 		Title:   "Расписание Богослужений",
 		Month:   fmt.Sprintf("%s %d года.", months[first.Month()], first.Year()),
 		Headers: [5]string{"Дата", "День недели", "Месяцеслов", "Переходящие праздники", "Богослужение"},
-		Rows:    make([]tableRow, 0, len(days)),
+		Rows:    make([]Row, 0, len(days)),
 	}
 	for i, day := range days {
 		d := day.Date
 		if d.Year() != first.Year() || d.Month() != first.Month() || d.Day() != i+1 {
-			return table{}, fmt.Errorf("нарушен порядок дат расписания на %s", d.Format("02.01.2006"))
+			return Table{}, fmt.Errorf("нарушен порядок дат расписания на %s", d.Format("02.01.2006"))
 		}
 		var commemoration string
 		if len(day.Celebrations) > 0 {
@@ -87,7 +89,7 @@ func monthlyTable(days []calendar.Day) (table, error) {
 		if day.Tone > 0 {
 			week = strings.TrimSpace(fmt.Sprintf("%s Глас %d-й.", week, day.Tone))
 		}
-		t.Rows = append(t.Rows, tableRow{
+		t.Rows = append(t.Rows, Row{
 			Number:    i + 4,
 			Highlight: len(day.Celebrations) > 0 || d.Weekday() == time.Sunday,
 			Cells: [5]string{

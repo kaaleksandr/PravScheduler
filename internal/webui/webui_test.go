@@ -15,6 +15,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/kaaleksandr/PravScheduler/internal/app"
+	"github.com/kaaleksandr/PravScheduler/internal/schedule"
 )
 
 func TestNextMonthDefaults(t *testing.T) {
@@ -40,12 +43,18 @@ func TestFormToGenerator(t *testing.T) {
 	target := filepath.Join(dir, "Расписания")
 	year := time.Now().Year()
 	calls := 0
-	handler, err := New(dir, func(ctx context.Context, y int, m []time.Month, out string, report func(int, string)) error {
+	handler, err := New(dir, func(ctx context.Context, y int, m []time.Month, out string, formats []string, report func(app.Progress)) error {
 		calls++
 		if y != year || !reflect.DeepEqual(m, []time.Month{1, 10}) || out != target {
 			t.Errorf("generator received %d %v %q", y, m, out)
 		}
-		report(50, "Обработан январь")
+		if !reflect.DeepEqual(formats, []string{"html", "docx"}) {
+			t.Errorf("generator received formats %v", formats)
+		}
+		report(app.Progress{Percent: 50, Message: "Обработан январь", Document: &app.Document{
+			Month: time.January, Year: y, Table: schedule.Table{Month: "Январь"},
+			Files: []string{"январь.html", "январь.docx"},
+		}})
 		return nil
 	})
 	if err != nil {
@@ -66,7 +75,7 @@ func TestFormToGenerator(t *testing.T) {
 	if len(token) != 2 || !strings.Contains(page.Body.String(), `name="month" value="10"`) {
 		t.Fatal("form is missing its token or numeric month values")
 	}
-	data := url.Values{"year": {strconv.Itoa(year)}, "month": {"1", "10"}, "dir": {target}}
+	data := url.Values{"year": {strconv.Itoa(year)}, "month": {"1", "10"}, "dir": {target}, "format": {"html", "docx"}}
 	if code := request("POST", local+"/api/generate", "", data).Code; code != http.StatusForbidden {
 		t.Fatalf("missing token returned %d", code)
 	}
@@ -75,6 +84,12 @@ func TestFormToGenerator(t *testing.T) {
 	}
 	if code := request("POST", local+"/api/generate", token[1], url.Values{"year": {strconv.Itoa(year)}, "dir": {target}}).Code; code != http.StatusBadRequest {
 		t.Fatalf("empty month list returned %d", code)
+	}
+	for _, invalid := range [][]string{nil, {"unknown"}, {"csv", "csv"}} {
+		bad := url.Values{"year": data["year"], "month": data["month"], "dir": data["dir"], "format": invalid}
+		if code := request("POST", local+"/api/generate", token[1], bad).Code; code != http.StatusBadRequest {
+			t.Fatalf("formats %v returned %d", invalid, code)
+		}
 	}
 	response := request("POST", local+"/api/generate", token[1], data)
 	if response.Code != http.StatusOK || calls != 1 {
@@ -95,6 +110,10 @@ func TestFormToGenerator(t *testing.T) {
 	}
 	if len(updates) != 3 || updates[1].Percent != 50 || !updates[2].Done || updates[2].Failed || !strings.Contains(updates[2].Message, target) {
 		t.Fatalf("unexpected progress: %+v", updates)
+	}
+	doc := updates[1].Document
+	if doc == nil || doc.Month != time.January || doc.Year != year || doc.Table.Month != "Январь" || !reflect.DeepEqual(doc.Files, []string{"январь.html", "январь.docx"}) {
+		t.Fatalf("unexpected preview: %+v", doc)
 	}
 	if err := os.Mkdir(target, 0700); err != nil {
 		t.Fatal(err)

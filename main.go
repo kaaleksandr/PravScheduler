@@ -25,7 +25,7 @@ const usage = `PravScheduler — составитель расписания б�
 
   pravscheduler                                    Открыть локальную форму в браузере
   pravscheduler serve [-port 8080] [-no-browser]   Запустить локальную форму
-  pravscheduler generate -year 2024 -months 2,3 -out ./расписания
+  pravscheduler generate -year 2024 -months 2,3 -out ./расписания -formats docx,xlsx
 
 Для параметров команды используйте -h.
 `
@@ -56,7 +56,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		next := time.Date(now.Year(), now.Month()+1, 1, 0, 0, 0, 0, now.Location())
 		year := flags.Int("year", next.Year(), "год расписания")
 		selection := flags.String("months", strconv.Itoa(int(next.Month())), "номера месяцев через запятую (1–12)")
-		dir := flags.String("out", ".", "папка для DOCX и XLSX")
+		dir := flags.String("out", ".", "папка для расписаний")
+		formatList := flags.String("formats", "docx,xlsx", "форматы через запятую (docx, xlsx, html, csv)")
 		if err := parseFlags(flags, args); err != nil {
 			return err
 		}
@@ -68,8 +69,12 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 			}
 			months = append(months, time.Month(n))
 		}
-		return generator.Generate(ctx, *year, months, *dir, func(percent int, message string) {
-			fmt.Fprintf(stdout, "%3d%%  %s\n", percent, message)
+		formats := strings.Split(*formatList, ",")
+		for i, format := range formats {
+			formats[i] = strings.ToLower(strings.TrimSpace(format))
+		}
+		return generator.GenerateFormats(ctx, *year, months, *dir, formats, func(p app.Progress) {
+			fmt.Fprintf(stdout, "%3d%%  %s\n", p.Percent, p.Message)
 		})
 	case "serve":
 		flags := flag.NewFlagSet(command, flag.ContinueOnError)
@@ -92,8 +97,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 				return err
 			}
 		}
-		handler, err := webui.New(dir, func(ctx context.Context, year int, months []time.Month, out string, progress func(int, string)) error {
-			if err := generator.Generate(ctx, year, months, out, progress); err != nil {
+		handler, err := webui.New(dir, func(ctx context.Context, year int, months []time.Month, out string, formats []string, progress func(app.Progress)) error {
+			if err := generator.GenerateFormats(ctx, year, months, out, formats, progress); err != nil {
 				return err
 			}
 			if err := saveOutputDir(out); err != nil {
